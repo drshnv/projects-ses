@@ -326,7 +326,7 @@ export async function renderCheckout(app) {
           </div>
 
           <h3 style="margin:8px 0 0;font-family:var(--font-display);">2. Delivery Speed</h3>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="delivery-grid">
             <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:8px;align-items:center;">
               <input type="radio" name="shipping_method" value="standard" checked />
               <div><strong>Standard (3–5 days)</strong><div class="small muted">${data.subtotal - data.discount >= 150 ? 'FREE' : money(12)}</div></div>
@@ -453,8 +453,8 @@ export async function renderOrders(app) {
         <p>Track any order by ID &amp; email, or sign in to view your full purchase vault.</p>
       </div>
       <form id="orderLookupForm" class="panel" style="margin-bottom:24px;display:flex;gap:10px;flex-wrap:wrap;">
-        <input class="input" name="order_number" placeholder="STR-2026-8410" style="flex:1;min-width:180px;" required />
-        <input class="input" type="email" name="email" placeholder="zoe@stride.local" style="flex:1;min-width:200px;" required />
+        <input class="input" name="order_number" placeholder="STR-2026-8410" style="flex:1 1 180px;min-width:0;" required />
+        <input class="input" type="email" name="email" placeholder="zoe@stride.local" style="flex:1 1 200px;min-width:0;" required />
         <button class="btn btn-dark" type="submit">Track Order</button>
       </form>
       <div id="ordersList">${renderList(orders)}</div>
@@ -508,7 +508,7 @@ export async function renderAccount(app) {
         </div>
       </div>
 
-      <div class="two-col-layout" style="grid-template-columns:1fr 1fr;">
+      <div class="two-col-even">
         <form class="panel" id="profileForm" style="display:grid;gap:12px;">
           <h3 style="margin:0;font-family:var(--font-display);">Profile &amp; Default Shipping</h3>
           <div class="field"><label>Name</label><input class="input" name="name" value="${esc(state.user.name)}" /></div>
@@ -627,7 +627,7 @@ export function renderAbout(app) {
       </div>
       <div class="panel">
         <h2 style="font-family:var(--font-display);margin:0 0 12px;">Global Hubs</h2>
-        <div class="form-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="form-grid-3">
           <div><strong>NEW YORK</strong><p class="small muted">420 Mercer St, SoHo · Open 11–8</p></div>
           <div><strong>TOKYO</strong><p class="small muted">6-14-5 Jingumae, Shibuya · Open 11–9</p></div>
           <div><strong>LONDON</strong><p class="small muted">52 Redchurch St, Shoreditch · Open 10–7</p></div>
@@ -646,7 +646,7 @@ export function renderContact(app) {
         <h1>Hit Our Line</h1>
         <p>Every message saves to SQLite and fires an automated acknowledgement email via SMTP / MailBuster.</p>
       </div>
-      <div class="two-col-layout" style="grid-template-columns:1fr 1fr;">
+      <div class="two-col-even">
         <form class="panel" id="contactForm" style="display:grid;gap:14px;">
           <div class="field"><label>Name</label><input class="input" name="name" required value="${esc(state.user?.name || '')}" /></div>
           <div class="field"><label>Email</label><input class="input" type="email" name="email" required value="${esc(state.user?.email || '')}" /></div>
@@ -757,7 +757,7 @@ export async function renderAdmin(app) {
       tabBody = `
         <form class="panel" id="addProdForm" style="margin-bottom:20px;">
           <h3 style="margin:0 0 12px;font-family:var(--font-display);">+ Add New Shoe to SQLite</h3>
-          <div class="form-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="form-grid-4">
             <input class="input" name="name" placeholder="Shoe Name" required />
             <select class="select" name="brand_id">${state.brands.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
             <input class="input" type="number" name="price" placeholder="Price ($)" required />
@@ -820,7 +820,7 @@ export async function renderAdmin(app) {
       `;
     } else if (activeTab === 'promos') {
       tabBody = `
-        <div class="two-col-layout" style="grid-template-columns:1fr 1fr;">
+        <div class="two-col-even">
           <div class="panel">
             <h3 style="margin:0 0 12px;font-family:var(--font-display);">Promo Codes</h3>
             ${promoRes.promos.map(pr => `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);"><div><strong class="mono">${esc(pr.code)}</strong><div class="small muted">${esc(pr.description)}</div></div><span class="status-pill ok">${pr.discount_type==='percent'?pr.value+'%':'$'+pr.value} OFF</span></div>`).join('')}

@@ -8,7 +8,7 @@ function renderOtpStep(container, { pendingToken, email, purpose, devCode, mail 
 
   const isSignup = purpose === 'signup_verify';
   container.innerHTML = `
-    <div class="auth-card" style="max-width:560px;margin:0 auto;">
+    <div class="auth-card auth-card-solo">
       <div class="eyebrow" style="background:rgba(216,255,42,0.22);border-color:var(--ink);">
         <span class="pulse"></span> STEP 2 OF 2 · EMAIL SECURITY
       </div>
@@ -327,7 +327,7 @@ export async function renderAdmin(app) {
           <div class="kpi-card"><span>Users</span><strong>${ov.kpis.users}</strong></div>
           <div class="kpi-card"><span>Emails Sent</span><strong>${ov.kpis.emails}</strong></div>
         </div>
-        <div class="two-col-layout" style="grid-template-columns:1.15fr 0.85fr;">
+        <div class="two-col-wide-left">
           <div class="panel">
             <h3 style="margin:0 0 14px;font-family:var(--font-display);">Recent Orders</h3>
             <div class="data-table-wrap">
@@ -407,7 +407,7 @@ export async function renderAdmin(app) {
       content = `
         <form class="panel" id="addProdForm" style="margin-bottom:20px;">
           <h3 style="margin:0 0 12px;font-family:var(--font-display);">+ Add New Shoe</h3>
-          <div class="form-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="form-grid-4">
             <input class="input" name="name" placeholder="Shoe Name" required />
             <select class="select" name="brand_id">${state.brands.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
             <input class="input" type="number" name="price" placeholder="Price ($)" required />
@@ -438,7 +438,7 @@ export async function renderAdmin(app) {
       `;
     } else if (activeTab === 'compose') {
       content = `
-        <div class="two-col-layout" style="grid-template-columns:1fr 1fr;">
+        <div class="two-col-even">
           <form class="panel" id="emailComposeForm" style="display:grid;gap:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <h3 style="margin:0;font-family:var(--font-display);">Send Email to User</h3>
@@ -482,7 +482,7 @@ export async function renderAdmin(app) {
       `;
     } else if (activeTab === 'smtp') {
       content = `
-        <div class="two-col-layout" style="grid-template-columns:1fr 1fr;">
+        <div class="two-col-even">
           <div class="panel">
             <h3 style="margin:0 0 6px;font-family:var(--font-display);">Sender Email &amp; SMTP Relay</h3>
             <p class="small muted" style="margin:0 0 14px;">Pre-configured for <strong>strideculture3@gmail.com</strong> (Gmail SMTP <code>smtp.gmail.com:465</code>). Paste your <strong>16-character Google App Password</strong> below and save to send real emails instantly!</p>
@@ -545,7 +545,7 @@ export async function renderAdmin(app) {
       `;
     } else if (activeTab === 'promos') {
       content = `
-        <div class="two-col-layout" style="grid-template-columns:1fr 1fr;">
+        <div class="two-col-even">
           <div class="panel">
             <h3 style="margin:0 0 12px;font-family:var(--font-display);">Promo Codes</h3>
             ${promoRes.promos.map(pr => `<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);"><div><strong class="mono">${esc(pr.code)}</strong><div class="small muted">${esc(pr.description)}</div></div><span class="status-pill ok">${pr.discount_type==='percent'?pr.value+'%':'$'+pr.value} OFF</span></div>`).join('')}

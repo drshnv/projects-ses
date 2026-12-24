@@ -191,7 +191,7 @@ export async function renderHome(app) {
             <h2 style="font-family:var(--font-display);font-size:clamp(1.7rem,3vw,2.5rem);margin:4px 0 6px;">Get early drop links + code STRIDE10.</h2>
             <p style="margin:0;opacity:0.85;">Integrated with MailBuster / SMTP — inspect live rendered emails in <code>/admin</code>.</p>
           </div>
-          <form id="homeNewsForm" style="display:flex;gap:8px;flex-wrap:wrap;min-width:min(420px,100%);">
+          <form id="homeNewsForm" class="home-news-form">
             <input class="input" type="email" name="email" placeholder="you@domain.com" required style="flex:1;background:#fff;border-color:#0A0A0C;border-radius:999px;color:#0A0A0C;" />
             <button class="btn btn-dark" type="submit">Lock In &rarr;</button>
           </form>
@@ -459,7 +459,7 @@ export async function renderProduct(app, slug) {
             `).join('')}
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr auto auto;gap:10px;margin-top:20px;">
+          <div class="pdp-cta-row">
             ${p.is_drop ? `
               <a href="/drops" data-link class="btn btn-fire btn-lg">Lock Drop Alert &rarr;</a>
             ` : `
@@ -593,7 +593,7 @@ export async function renderBrands(app) {
         <h1>Every Brand Archive</h1>
         <p>From Oregon Air cushioning to French Alpine shells and British Goodyear-welted platforms — pick a house to explore.</p>
       </div>
-      <div class="bento-grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr));">
+      <div class="brand-dir-grid">
         ${brands.map(b => `
           <a href="/brands/${esc(b.slug)}" data-link class="bento-card reveal" style="border-top:4px solid ${esc(b.accent_color)};min-height:210px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -785,7 +785,7 @@ export async function renderCompare(app) {
       </div>
 
       <div class="panel" style="margin-bottom:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-        <select class="select" id="cmpAddSel" style="max-width:340px;">
+        <select class="select" id="cmpAddSel" style="width:min(340px,100%);">
           <option value="">+ Add a sneaker to compare...</option>
           ${all.map(p => `<option value="${esc(p.slug)}">${esc(p.brand_name)} — ${esc(p.name)} (${money(p.price)})</option>`).join('')}
         </select>
