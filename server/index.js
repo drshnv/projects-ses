@@ -605,7 +605,8 @@ async function createAndSendOtp(user, purpose = 'login_2fa') {
     html: buildOtpEmail({ name: user.name, code, purpose })
   });
 
-  const devMode = !getSmtpConfig().host && process.env.NODE_ENV !== 'production';
+  const cfgSmtp = getSmtpConfig();
+  const devMode = (!cfgSmtp.host || (/gmail\.com/i.test(cfgSmtp.host) && !cfgSmtp.pass)) && process.env.NODE_ENV !== 'production';
   return {
     pendingToken,
     mail,

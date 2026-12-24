@@ -7,12 +7,12 @@ export function getSmtpConfig() {
   for (const r of rows) map[r.key] = r.value;
 
   return {
-    host: (map.smtp_host || process.env.SMTP_HOST || '').trim(),
-    port: Number(map.smtp_port || process.env.SMTP_PORT || 587),
-    secure: String(map.smtp_secure || process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
-    user: (map.smtp_user || process.env.SMTP_USER || '').trim(),
-    pass: (map.smtp_pass || process.env.SMTP_PASS || '').trim(),
-    from: (map.smtp_from || process.env.SMTP_FROM || 'STRIDE Dispatch <dispatch@stride-archive.local>').trim()
+    host: (map.smtp_host || process.env.SMTP_HOST || 'smtp.gmail.com').trim(),
+    port: Number(map.smtp_port || process.env.SMTP_PORT || 465),
+    secure: String(map.smtp_secure ?? process.env.SMTP_SECURE ?? 'true').toLowerCase() === 'true',
+    user: (map.smtp_user || process.env.SMTP_USER || 'strideculture3@gmail.com').trim(),
+    pass: (map.smtp_pass || process.env.SMTP_PASS || '').replace(/\s+/g, '').trim(),
+    from: (map.smtp_from || process.env.SMTP_FROM || 'STRIDE Culture <strideculture3@gmail.com>').trim()
   };
 }
 
@@ -23,13 +23,13 @@ export function saveSmtpConfig(cfg) {
   `);
   const entries = {
     smtp_host: String(cfg.host ?? '').trim(),
-    smtp_port: String(cfg.port ?? 587),
+    smtp_port: String(cfg.port ?? 465),
     smtp_secure: cfg.secure ? 'true' : 'false',
     smtp_user: String(cfg.user ?? '').trim(),
-    smtp_from: String(cfg.from || 'STRIDE Dispatch <dispatch@stride-archive.local>').trim()
+    smtp_from: String(cfg.from || 'STRIDE Culture <strideculture3@gmail.com>').trim()
   };
   if (cfg.pass !== undefined && cfg.pass !== '••••••••') {
-    entries.smtp_pass = String(cfg.pass);
+    entries.smtp_pass = String(cfg.pass).replace(/\s+/g, '');
   }
   for (const [k, v] of Object.entries(entries)) upsert.run(k, v);
   return getSmtpConfig();
@@ -82,23 +82,32 @@ export async function sendMail({ to, subject, template = 'generic', html, text, 
   const fullHtml = html.startsWith('<!DOCTYPE') ? html : wrapEmailLayout(subject, preheader || subject, html);
 
   let status = 'OUTBOX_PREVIEW';
-  let smtpResponse = 'Saved to SQLite Outbox Inspector (configure MailBuster / Gmail / Ethereal SMTP in /admin)';
+  let smtpResponse = 'Saved to SQLite Outbox Inspector (add Gmail App Password for strideculture3@gmail.com in /admin or .env to send live emails)';
   let errorText = null;
   let previewUrl = null;
 
-  if (cfg.host) {
+  const isGmail = /gmail\.com/i.test(cfg.host);
+  const canSendLive = Boolean(cfg.host && (!isGmail || cfg.pass) && (!cfg.user || cfg.pass));
+
+  if (canSendLive) {
     try {
-      const transportOpts = {
-        host: cfg.host,
-        port: cfg.port,
-        secure: cfg.secure,
-        connectionTimeout: 9000,
-        greetingTimeout: 9000
-      };
-      if (cfg.user || cfg.pass) {
-        transportOpts.auth = { user: cfg.user, pass: cfg.pass };
-      } else {
-        transportOpts.ignoreTLS = true;
+      const transportOpts = isGmail
+        ? {
+            service: 'gmail',
+            auth: { user: cfg.user, pass: cfg.pass },
+            connectionTimeout: 10000,
+            greetingTimeout: 10000
+          }
+        : {
+            host: cfg.host,
+            port: cfg.port,
+            secure: cfg.secure,
+            connectionTimeout: 10000,
+            greetingTimeout: 10000
+          };
+      if (!isGmail) {
+        if (cfg.user || cfg.pass) transportOpts.auth = { user: cfg.user, pass: cfg.pass };
+        else transportOpts.ignoreTLS = true;
       }
       const transporter = nodemailer.createTransport(transportOpts);
       const info = await transporter.sendMail({

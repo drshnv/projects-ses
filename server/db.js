@@ -459,12 +459,12 @@ function seedIfEmpty() {
 
   // Default SMTP Settings (ready for MailBuster / Mailpit / Mailtrap)
   const insertSetting = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
-  insertSetting.run('smtp_host', process.env.SMTP_HOST || '');
-  insertSetting.run('smtp_port', process.env.SMTP_PORT || '587');
-  insertSetting.run('smtp_secure', process.env.SMTP_SECURE || 'false');
-  insertSetting.run('smtp_user', process.env.SMTP_USER || '');
+  insertSetting.run('smtp_host', process.env.SMTP_HOST || 'smtp.gmail.com');
+  insertSetting.run('smtp_port', process.env.SMTP_PORT || '465');
+  insertSetting.run('smtp_secure', process.env.SMTP_SECURE || 'true');
+  insertSetting.run('smtp_user', process.env.SMTP_USER || 'strideculture3@gmail.com');
   insertSetting.run('smtp_pass', process.env.SMTP_PASS || '');
-  insertSetting.run('smtp_from', process.env.SMTP_FROM || 'STRIDE Dispatch <dispatch@stride-archive.local>');
+  insertSetting.run('smtp_from', process.env.SMTP_FROM || 'STRIDE Culture <strideculture3@gmail.com>');
   insertSetting.run('store_notice', 'FREE EXPRESS SHIPPING $150+ · USE CODE STRIDE10 FOR 10% OFF');
   db.prepare("UPDATE users SET email_verified = 1, two_fa_enabled = 0 WHERE email IN ('admin@stride.local','zoe@stride.local')").run();
 }

@@ -13,7 +13,7 @@ function renderOtpStep(container, { pendingToken, email, purpose, devCode, mail 
         <span class="pulse"></span> STEP 2 OF 2 · EMAIL SECURITY
       </div>
       <h1>${isSignup ? 'Verify your email' : 'Two-step verification'}</h1>
-      <p class="muted" style="margin:0 0 14px;">We sent a 6-digit code to <strong style="color:var(--ink);">${esc(email)}</strong> via <strong>STRIDE Dispatch</strong>.</p>
+      <p class="muted" style="margin:0 0 14px;">We sent a 6-digit code to <strong style="color:var(--ink);">${esc(email)}</strong> from <strong>strideculture3@gmail.com</strong>.</p>
 
       <div id="otpDevWrap">
         ${currentDev ? `
@@ -32,7 +32,7 @@ function renderOtpStep(container, { pendingToken, email, purpose, devCode, mail 
 
       <form id="otpVerifyForm">
         <div class="otp-grid" id="otpBoxes">
-          ${[0,1,2,3,4,5].map(i => `<input class="otp-box" type="text" inputmode="numeric" maxlength="1" data-idx="${i}" aria-label="Digit ${i+1}" />`).join('')}
+          ${[0,1,2,3,4,5].map(i => `<input class="otp-box" type="text" inputmode="numeric" size="1" maxlength="1" data-idx="${i}" aria-label="Digit ${i+1}" />`).join('')}
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;" class="small muted">
           <span>Expires in <strong class="mono" id="otpTimer" style="color:var(--ink);">10:00</strong></span>
@@ -485,16 +485,22 @@ export async function renderAdmin(app) {
         <div class="two-col-layout" style="grid-template-columns:1fr 1fr;">
           <div class="panel">
             <h3 style="margin:0 0 6px;font-family:var(--font-display);">Sender Email &amp; SMTP Relay</h3>
-            <p class="small muted" style="margin:0 0 14px;">Supports <strong>MailBuster SMTP</strong>, <strong>Gmail App Password</strong> (<code>smtp.gmail.com:465</code>), <strong>Mailpit</strong> (<code>127.0.0.1:1025</code>), or auto-create a live Ethereal inbox below.</p>
+            <p class="small muted" style="margin:0 0 14px;">Pre-configured for <strong>strideculture3@gmail.com</strong> (Gmail SMTP <code>smtp.gmail.com:465</code>). Paste your <strong>16-character Google App Password</strong> below and save to send real emails instantly!</p>
+            <div class="dev-otp-banner" style="font-size:0.8rem;">
+              <strong>Get Gmail App Password (1 min):</strong><br/>
+              1. Sign into <strong>strideculture3@gmail.com</strong> → Google Account → <strong>Security</strong><br/>
+              2. Turn ON <strong>2-Step Verification</strong><br/>
+              3. Search <strong>App passwords</strong> → create one named <code>STRIDE</code> → paste the 16 chars in <strong>SMTP Password</strong> below.
+            </div>
             <form id="smtpForm" style="display:grid;gap:10px;">
-              <div class="field"><label>Sender Identity ("From" Email)</label><input class="input" name="from" value="${esc(smtp.from)}" placeholder="STRIDE Dispatch <dispatch@stride-archive.local>" /></div>
-              <div class="field"><label>SMTP Host</label><input class="input" name="host" value="${esc(smtp.host)}" placeholder="smtp.mailbuster.com or smtp.gmail.com" /></div>
+              <div class="field"><label>Sender Identity ("From" Email)</label><input class="input" name="from" value="${esc(smtp.from)}" placeholder="STRIDE Culture <strideculture3@gmail.com>" /></div>
+              <div class="field"><label>SMTP Host</label><input class="input" name="host" value="${esc(smtp.host)}" placeholder="smtp.gmail.com" /></div>
               <div class="form-grid">
                 <div class="field"><label>Port</label><input class="input" type="number" name="port" value="${smtp.port}" /></div>
                 <div class="field"><label>Secure SSL/TLS</label><select class="select" name="secure"><option value="false" ${!smtp.secure?'selected':''}>false (587 STARTTLS)</option><option value="true" ${smtp.secure?'selected':''}>true (465 SSL)</option></select></div>
               </div>
-              <div class="field"><label>SMTP Username / Email</label><input class="input" name="user" value="${esc(smtp.user)}" /></div>
-              <div class="field"><label>SMTP Password / API Key</label><input class="input" type="password" name="pass" value="${esc(smtp.pass)}" /></div>
+              <div class="field"><label>SMTP Username / Email</label><input class="input" name="user" value="${esc(smtp.user)}" placeholder="strideculture3@gmail.com" /></div>
+              <div class="field"><label>Gmail App Password (16 chars)</label><input class="input" type="password" name="pass" value="${esc(smtp.pass)}" placeholder="xxxx xxxx xxxx xxxx" /></div>
               <button class="btn btn-dark" type="submit">Save Sender &amp; SMTP Config</button>
             </form>
           </div>
