@@ -1,3 +1,11 @@
+export const CURRENCIES = {
+  USD: { code: 'USD', symbol: '$', rate: 1,    locale: 'en-US', decimals: 2, label: 'USD $' },
+  INR: { code: 'INR', symbol: '₹', rate: 84.5, locale: 'en-IN', decimals: 0, label: 'INR ₹' },
+  EUR: { code: 'EUR', symbol: '€', rate: 0.92, locale: 'de-DE', decimals: 2, label: 'EUR €' },
+  GBP: { code: 'GBP', symbol: '£', rate: 0.79, locale: 'en-GB', decimals: 2, label: 'GBP £' },
+  JPY: { code: 'JPY', symbol: '¥', rate: 154,  locale: 'ja-JP', decimals: 0, label: 'JPY ¥' }
+};
+
 export const state = {
   brands: [],
   categories: [],
@@ -9,6 +17,7 @@ export const state = {
   wishlistIds: new Set(),
   compareSlugs: JSON.parse(localStorage.getItem('stride_compare') || '["nike-p6000-volt-chrome","salomon-xt6-moss-ember"]'),
   promoCode: localStorage.getItem('stride_promo') || '',
+  currency: CURRENCIES[localStorage.getItem('stride_currency')] ? localStorage.getItem('stride_currency') : 'USD',
   activeViewers: [],
   activeTimers: []
 };
@@ -41,8 +50,27 @@ export function esc(str = '') {
     .replace(/'/g, '&#39;');
 }
 
-export function money(n) {
-  return `$${Number(n || 0).toFixed(n % 1 === 0 ? 0 : 2)}`;
+export function money(usdAmount) {
+  const c = CURRENCIES[state.currency] || CURRENCIES.USD;
+  const converted = Number(usdAmount || 0) * c.rate;
+  const isWhole = c.decimals === 0 || Math.abs(converted % 1) < 0.005;
+  const formatted = new Intl.NumberFormat(c.locale, {
+    minimumFractionDigits: isWhole ? 0 : 2,
+    maximumFractionDigits: c.decimals === 0 ? 0 : 2
+  }).format(isWhole ? Math.round(converted) : converted);
+  return `${c.symbol}${formatted}`;
+}
+
+export function setCurrency(code) {
+  if (!CURRENCIES[code]) return;
+  state.currency = code;
+  localStorage.setItem('stride_currency', code);
+  const d = document.getElementById('currencySelect');
+  if (d) d.value = code;
+  const m = document.getElementById('mobileCurrencySelect');
+  if (m) m.value = code;
+  toast(`Currency switched to ${CURRENCIES[code].label}`);
+  if (window.__rerenderCurrentRoute) window.__rerenderCurrentRoute();
 }
 
 export function toast(msg, type = 'ok') {

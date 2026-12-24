@@ -329,11 +329,11 @@ export async function renderCheckout(app) {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
             <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:8px;align-items:center;">
               <input type="radio" name="shipping_method" value="standard" checked />
-              <div><strong>Standard (3–5 days)</strong><div class="small muted">${data.subtotal - data.discount >= 150 ? 'FREE' : '$12.00'}</div></div>
+              <div><strong>Standard (3–5 days)</strong><div class="small muted">${data.subtotal - data.discount >= 150 ? 'FREE' : money(12)}</div></div>
             </label>
             <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:8px;align-items:center;">
               <input type="radio" name="shipping_method" value="express" />
-              <div><strong>Express Air (1–2 days)</strong><div class="small muted">$24.00</div></div>
+              <div><strong>Express Air (1–2 days)</strong><div class="small muted">${money(24)}</div></div>
             </label>
           </div>
 

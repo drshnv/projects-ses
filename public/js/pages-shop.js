@@ -309,7 +309,7 @@ export async function renderShop(app, params = new URLSearchParams()) {
             </div>
           </div>
           <div class="filter-group">
-            <h4>Max Price: <strong id="fPriceVal">$${esc(filters.maxPrice)}</strong></h4>
+            <h4>Max Price: <strong id="fPriceVal">${money(filters.maxPrice)}</strong></h4>
             <input type="range" min="80" max="260" step="10" id="fPrice" value="${esc(filters.maxPrice)}" style="width:100%;accent-color:var(--ink);" />
           </div>
           <div class="filter-group" style="display:flex;gap:8px;flex-direction:column;">
@@ -366,7 +366,7 @@ export async function renderShop(app, params = new URLSearchParams()) {
   document.getElementById('fSort').addEventListener('change', e => { filters.sort = e.target.value; loadProducts(); });
   document.getElementById('fPrice').addEventListener('input', e => {
     filters.maxPrice = e.target.value;
-    document.getElementById('fPriceVal').textContent = `$${e.target.value}`;
+    document.getElementById('fPriceVal').textContent = money(e.target.value);
     loadProducts();
   });
   document.getElementById('fSale').addEventListener('change', e => { filters.sale = e.target.checked ? '1' : ''; loadProducts(); });
@@ -471,7 +471,7 @@ export async function renderProduct(app, slug) {
 
           <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px;" class="small muted">
             <div>✓ 5-point UV &amp; material legit check included</div>
-            <div>✓ Free express shipping on orders $150+</div>
+            <div>✓ Free express shipping on orders ${money(150)}+</div>
             <div>✓ Instant SMTP / MailBuster order confirmation receipt</div>
             <div><a href="/3d-lab?silhouette=${esc(p.shoe_style)}&upper=${encodeURIComponent(p.primary_hex)}&accent=${encodeURIComponent(p.accent_hex)}" data-link style="color:var(--ink);font-weight:700;text-decoration:underline;">Remix this colorway in 3D Sneaker Lab &rarr;</a></div>
           </div>

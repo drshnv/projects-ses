@@ -239,6 +239,24 @@ code {
   color: var(--acid);
   border-color: #0A0A0C;
 }
+.currency-select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elev);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.currency-select:hover, .currency-select:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(216,255,42,0.35);
+}
 .bag-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(216,255,42,0.4); }
 .bag-count { font-family: var(--font-mono); font-size: 0.85rem; }
 

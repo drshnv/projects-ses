@@ -1,4 +1,4 @@
-import { state, api, esc, money, toast, syncBadges, cleanupPageEffects, closeModal } from './store.js';
+import { state, api, esc, money, setCurrency, toast, syncBadges, cleanupPageEffects, closeModal } from './store.js';
 import {
   renderHome, renderShop, renderProduct, renderBrands, renderBrandDetail,
   renderDrops, renderCollections, renderLookbook, renderCompare
@@ -63,6 +63,7 @@ async function router(pushUrl = null) {
 }
 
 window.__navigate = (p) => router(p);
+window.__rerenderCurrentRoute = () => router();
 
 // Intercept [data-link] clicks globally
 document.addEventListener('click', e => {
@@ -206,6 +207,16 @@ async function boot() {
   state.user = data.user;
   state.cartCount = data.cartCount;
   state.wishlistIds = new Set(data.wishlistIds);
+  const currSel = document.getElementById('currencySelect');
+  const mobCurrSel = document.getElementById('mobileCurrencySelect');
+  if (currSel) {
+    currSel.value = state.currency;
+    currSel.addEventListener('change', e => setCurrency(e.target.value));
+  }
+  if (mobCurrSel) {
+    mobCurrSel.value = state.currency;
+    mobCurrSel.addEventListener('change', e => setCurrency(e.target.value));
+  }
   syncBadges();
   await router();
 }
