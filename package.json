@@ -1,0 +1,21 @@
+{
+  "name": "stride-footwear-store",
+  "version": "1.0.0",
+  "description": "STRIDE — Multi-brand Gen-Z footwear commerce platform with 3D sneaker studio, 18 pages, SQLite database, and MailBuster/SMTP mailing.",
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node server/db.js --reset"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemailer": "^6.10.0",
+    "three": "^0.172.0"
+  }
+}

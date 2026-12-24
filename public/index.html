@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STRIDE // Multi-Brand Footwear Archive &amp; 3D Drop Lab</title>
+  <meta name="description" content="Shop every major sneaker brand — Nike, Jordan, Adidas, New Balance, ASICS, Salomon, Puma, On, Hoka, Vans, Converse, Reebok, Timberland, Dr. Martens. Interactive 3D Sneaker Lab, drops calendar, and SMTP alerts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Announcement Ticker -->
+  <div class="announce-bar" id="announceBar">
+    <div class="announce-track" id="announceTrack">
+      <span>FREE EXPRESS SHIPPING $150+</span>
+      <span class="dot">✦</span>
+      <span>CODE <strong>STRIDE10</strong> = 10% OFF FIRST ORDER</span>
+      <span class="dot">✦</span>
+      <span>5-POINT AUTHENTICATION GUARANTEED</span>
+      <span class="dot">✦</span>
+      <span>NEW: INTERACTIVE 3D SNEAKER LAB LIVE</span>
+      <span class="dot">✦</span>
+      <span>14 GLOBAL BRANDS · 24+ SILHOUETTES</span>
+      <span class="dot">✦</span>
+      <span>FREE EXPRESS SHIPPING $150+</span>
+      <span class="dot">✦</span>
+      <span>CODE <strong>STRIDE10</strong> = 10% OFF FIRST ORDER</span>
+      <span class="dot">✦</span>
+      <span>5-POINT AUTHENTICATION GUARANTEED</span>
+      <span class="dot">✦</span>
+      <span>NEW: INTERACTIVE 3D SNEAKER LAB LIVE</span>
+    </div>
+  </div>
+
+  <!-- Main Navigation -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="/" class="logo" data-link>
+        <span class="logo-mark">S</span>
+        <span class="logo-word">STRIDE<span class="accent-slash">//</span></span>
+      </a>
+
+      <nav class="main-nav" id="mainNav" aria-label="Primary">
+        <a href="/shop" data-link>Shop</a>
+        <a href="/brands" data-link>Brands</a>
+        <a href="/drops" data-link>Drops <span class="nav-pill">HOT</span></a>
+        <a href="/3d-lab" data-link>3D Lab</a>
+        <a href="/collections" data-link>Edits</a>
+        <a href="/lookbook" data-link>Lookbook</a>
+        <a href="/compare" data-link>Compare</a>
+        <a href="/journal" data-link>Journal</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn search-trigger" id="searchOpenBtn" title="Search (Ctrl+K)" aria-label="Search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="kbd-hint">⌘K</span>
+        </button>
+        <button class="icon-btn" id="themeToggleBtn" title="Toggle Dark Archive Mode" aria-label="Toggle theme">
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+        </button>
+        <a href="/wishlist" class="icon-btn badge-wrap" data-link title="Wishlist" aria-label="Wishlist">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+          <span class="nav-badge" id="wishlistBadge" hidden>0</span>
+        </a>
+        <a href="/login" class="auth-nav-link" id="headerLoginBtn" data-link>Sign In</a>
+        <a href="/admin" class="auth-nav-link admin-nav-pill" id="headerAdminBtn" data-link hidden>Admin</a>
+        <a href="/account" class="icon-btn" id="accountBtn" data-link title="Account" aria-label="Account">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+        </a>
+        <button class="bag-btn" id="cartOpenBtn" aria-label="Open shopping bag">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+          <span class="bag-count" id="cartBadge">0</span>
+        </button>
+        <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer Nav -->
+  <div class="mobile-nav" id="mobileNav">
+    <div class="mobile-nav-head">
+      <span class="logo-word">STRIDE<span class="accent-slash">//</span></span>
+      <button class="icon-btn" id="mobileNavClose">&times;</button>
+    </div>
+    <nav class="mobile-nav-links">
+      <a href="/" data-link>Home</a>
+      <a href="/shop" data-link>All Shoes</a>
+      <a href="/brands" data-link>All Brands</a>
+      <a href="/drops" data-link>Drops Calendar</a>
+      <a href="/3d-lab" data-link>3D Sneaker Lab</a>
+      <a href="/collections" data-link>Collections</a>
+      <a href="/lookbook" data-link>Lookbook</a>
+      <a href="/compare" data-link>Compare</a>
+      <a href="/journal" data-link>Journal</a>
+      <a href="/orders" data-link>Track Order</a>
+      <a href="/wishlist" data-link>Wishlist</a>
+      <a href="/about" data-link>About</a>
+      <a href="/contact" data-link>Contact</a>
+      <a href="/login" data-link>Sign In (2FA)</a>
+      <a href="/signup" data-link>Create Account</a>
+      <a href="/account" data-link>Account</a>
+      <a href="/admin" data-link>Admin &amp; MailBuster</a>
+    </nav>
+  </div>
+
+  <!-- Main Dynamic Page Outlet -->
+  <main id="app" class="app-main">
+    <div class="page-loader"><div class="loader-bar"></div></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="logo logo-lg">
+            <span class="logo-mark">S</span>
+            <span class="logo-word">STRIDE<span class="accent-slash">//</span></span>
+          </div>
+          <p class="footer-lead">The multi-brand sneaker archive built for daily rotators, trail heads, and collector obsessives. Every pair 5-point verified before dispatch.</p>
+          <form class="footer-news" id="footerNewsletterForm">
+            <input type="email" name="email" placeholder="drop your email for early access..." required />
+            <button type="submit" class="btn btn-acid">JOIN</button>
+          </form>
+          <p class="footer-micro">Powered by SMTP / MailBuster relay. Instant 10% code: <code>STRIDE10</code></p>
+        </div>
+
+        <div class="footer-cols">
+          <div>
+            <h4>SHOP</h4>
+            <a href="/shop" data-link>All Footwear</a>
+            <a href="/drops" data-link>Drops Calendar</a>
+            <a href="/collections" data-link>Style Edits</a>
+            <a href="/brands" data-link>All 14 Brands</a>
+            <a href="/shop?sale=1" data-link>Sale Archive</a>
+          </div>
+          <div>
+            <h4>EXPERIENCE</h4>
+            <a href="/3d-lab" data-link>3D Sneaker Lab</a>
+            <a href="/lookbook" data-link>AW26 Lookbook</a>
+            <a href="/compare" data-link>Spec Compare</a>
+            <a href="/journal" data-link>Culture Journal</a>
+            <a href="/wishlist" data-link>Saved Grail Vault</a>
+          </div>
+          <div>
+            <h4>SUPPORT</h4>
+            <a href="/orders" data-link>Track Order</a>
+            <a href="/cart" data-link>Shopping Bag</a>
+            <a href="/about" data-link>About &amp; Legit Check</a>
+            <a href="/contact" data-link>Contact Us</a>
+            <a href="/admin" data-link>Admin &amp; Mail Outbox</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 STRIDE ARCHIVE LAB · BUILT FOR LOCALHOST COMMERCE</span>
+        <div class="footer-badges">
+          <span>SQLITE DB</span>
+          <span>THREE.JS 3D</span>
+          <span>SMTP / MAILBUSTER</span>
+          <span>19 ROUTES</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Slide-Over Cart Drawer -->
+  <div class="overlay" id="cartOverlay"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Shopping bag">
+    <div class="drawer-head">
+      <div>
+        <h3>YOUR BAG</h3>
+        <span class="mono muted" id="drawerCountLabel">0 ITEMS</span>
+      </div>
+      <button class="icon-btn" id="cartCloseBtn" aria-label="Close bag">&times;</button>
+    </div>
+    <div class="ship-progress" id="drawerShipProgress">
+      <div class="ship-progress-label" id="drawerShipText">Add $150 more for FREE express shipping</div>
+      <div class="ship-track"><div class="ship-fill" id="drawerShipFill"></div></div>
+    </div>
+    <div class="drawer-body" id="drawerItems"></div>
+    <div class="drawer-foot">
+      <div class="drawer-subtotal">
+        <span>Subtotal</span>
+        <strong id="drawerSubtotal">$0.00</strong>
+      </div>
+      <p class="muted small">Taxes &amp; promo codes calculated at checkout.</p>
+      <div class="drawer-actions">
+        <a href="/cart" class="btn btn-outline btn-block" data-link id="drawerViewCart">VIEW BAG</a>
+        <a href="/checkout" class="btn btn-acid btn-block" data-link id="drawerCheckout">CHECKOUT &rarr;</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Command Palette Search Modal -->
+  <div class="modal-backdrop" id="searchModal" hidden>
+    <div class="cmd-modal" role="dialog" aria-label="Search STRIDE">
+      <div class="cmd-input-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" id="cmdSearchInput" placeholder="Search Nike, Salomon XT-6, Cobalt, Trail, Boots..." autocomplete="off" />
+        <button class="icon-btn" id="searchCloseBtn">ESC</button>
+      </div>
+      <div class="cmd-quick-tags">
+        <button type="button" data-q="Nike">Nike</button>
+        <button type="button" data-q="Jordan">Jordan</button>
+        <button type="button" data-q="Salomon">Salomon</button>
+        <button type="button" data-q="Cobalt">Cobalt</button>
+        <button type="button" data-q="Trail">Trail</button>
+        <button type="button" data-q="Boots">Boots</button>
+      </div>
+      <div class="cmd-results" id="cmdResults"></div>
+    </div>
+  </div>
+
+  <!-- Generic Modal (Size Guide / Article / Email Preview) -->
+  <div class="modal-backdrop" id="genericModal" hidden>
+    <div class="modal-card" id="genericModalCard">
+      <div class="modal-head">
+        <h3 id="genericModalTitle">Modal</h3>
+        <button class="icon-btn" id="genericModalClose">&times;</button>
+      </div>
+      <div class="modal-body" id="genericModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
