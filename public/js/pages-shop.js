@@ -189,7 +189,7 @@ export async function renderHome(app) {
           <div>
             <div class="mono small" style="font-weight:700;">// ZERO SPAM · REAL SMTP RELAY</div>
             <h2 style="font-family:var(--font-display);font-size:clamp(1.7rem,3vw,2.5rem);margin:4px 0 6px;">Get early drop links + code STRIDE10.</h2>
-            <p style="margin:0;opacity:0.85;">Integrated with MailBuster / SMTP — inspect live rendered emails in <code>/admin</code>.</p>
+            <p style="margin:0;opacity:0.85;">Early drop access, restock alerts &amp; instant welcome discount in your inbox.</p>
           </div>
           <form id="homeNewsForm" class="home-news-form">
             <input class="input" type="email" name="email" placeholder="you@domain.com" required style="flex:1;background:#fff;border-color:#0A0A0C;border-radius:999px;color:#0A0A0C;" />

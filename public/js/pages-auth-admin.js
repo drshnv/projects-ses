@@ -21,7 +21,7 @@ function renderOtpStep(container, { pendingToken, email, purpose, devCode, mail 
             <strong>Local Dev Mode</strong> (no external SMTP host set yet):<br/>
             Your generated code is <strong class="mono" style="font-size:1.1rem;letter-spacing:0.15em;">${esc(currentDev)}</strong>
             <button type="button" class="btn btn-dark btn-sm" id="autoFillOtpBtn" style="margin-left:8px;">Auto-fill</button><br/>
-            <span class="muted small">Configure MailBuster / Gmail / Ethereal SMTP inside <code>/admin</code> for real inbox delivery.</span>
+            <span class="muted small">Check your email inbox once SMTP is configured for live delivery.</span>
           </div>
         ` : mail?.preview_url ? `
           <div class="dev-otp-banner">
@@ -153,14 +153,6 @@ export function renderLogin(app) {
             </div>
             <button type="submit" class="btn btn-acid btn-lg btn-block" id="loginSubmitBtn">Continue &rarr;</button>
           </form>
-
-          <div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line);">
-            <div class="mono small muted" style="margin-bottom:8px;">QUICK DEMO ACCESS</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-dark btn-sm" id="fillAdminBtn">Fill Admin Panel</button>
-              <button type="button" class="btn btn-outline btn-sm" id="fillUserBtn">Fill Customer (Zoe)</button>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -170,14 +162,6 @@ export function renderLogin(app) {
     const inp = document.getElementById('loginPwd');
     inp.type = inp.type === 'password' ? 'text' : 'password';
     e.target.textContent = inp.type === 'password' ? 'Show' : 'Hide';
-  });
-  document.getElementById('fillAdminBtn').addEventListener('click', () => {
-    app.querySelector('[name="email"]').value = 'admin@stride.local';
-    app.querySelector('[name="password"]').value = 'admin123';
-  });
-  document.getElementById('fillUserBtn').addEventListener('click', () => {
-    app.querySelector('[name="email"]').value = 'zoe@stride.local';
-    app.querySelector('[name="password"]').value = 'stride123';
   });
 
   document.getElementById('loginPageForm').addEventListener('submit', async e => {
@@ -279,11 +263,11 @@ export function renderSignup(app) {
 export async function renderAdmin(app) {
   if (!state.user || state.user.role !== 'admin') {
     app.innerHTML = `
-      <div class="container" style="padding:70px 0;">
-        <div class="empty-state" style="max-width:520px;margin:0 auto;">
-          <h3>Admin Panel Locked</h3>
-          <p class="muted">Sign in with admin credentials (<code>admin@stride.local</code> / <code>admin123</code>) to unlock inventory CRUD, user 2FA controls, email composer, and SMTP setup.</p>
-          <a href="/login" data-link class="btn btn-acid" style="margin-top:14px;">Go to Sign In &rarr;</a>
+      <div class="container" style="padding:80px 0;">
+        <div class="empty-state auth-card-solo">
+          <h3>404 — Route Not Found</h3>
+          <p class="muted">That page doesn't exist in the archive.</p>
+          <a href="/" data-link class="btn btn-acid" style="margin-top:12px;">Back Home &rarr;</a>
         </div>
       </div>
     `;
