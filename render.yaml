@@ -22,5 +22,7 @@ services:
         value: strideculture3@gmail.com
       - key: SMTP_FROM
         value: STRIDE Culture <strideculture3@gmail.com>
+      - key: BREVO_API_KEY
+        sync: false
       - key: SMTP_PASS
         sync: false

@@ -2,11 +2,12 @@ import nodemailer from 'nodemailer';
 import { db } from './db.js';
 
 export function getSmtpConfig() {
-  const rows = db.prepare('SELECT key, value FROM settings WHERE key LIKE ?').all('smtp_%');
+  const rows = db.prepare('SELECT key, value FROM settings WHERE key LIKE ? OR key = ?').all('smtp_%', 'brevo_api_key');
   const map = {};
   for (const r of rows) map[r.key] = r.value;
 
   return {
+    brevoKey: (map.brevo_api_key || process.env.BREVO_API_KEY || '').trim(),
     host: (map.smtp_host || process.env.SMTP_HOST || 'smtp.gmail.com').trim(),
     port: Number(map.smtp_port || process.env.SMTP_PORT || 465),
     secure: String(map.smtp_secure ?? process.env.SMTP_SECURE ?? 'true').toLowerCase() === 'true',
@@ -14,6 +15,12 @@ export function getSmtpConfig() {
     pass: (map.smtp_pass || process.env.SMTP_PASS || '').replace(/\s+/g, '').trim(),
     from: (map.smtp_from || process.env.SMTP_FROM || 'STRIDE Culture <strideculture3@gmail.com>').trim()
   };
+}
+
+function parseFromHeader(fromStr) {
+  const m = String(fromStr || '').match(/^(.*?)<([^>]+)>$/);
+  if (m) return { name: m[1].trim().replace(/^"|"$/g, '') || 'STRIDE Culture', email: m[2].trim() };
+  return { name: 'STRIDE Culture', email: String(fromStr || 'strideculture3@gmail.com').trim() };
 }
 
 export function saveSmtpConfig(cfg) {
@@ -30,6 +37,9 @@ export function saveSmtpConfig(cfg) {
   };
   if (cfg.pass !== undefined && cfg.pass !== '••••••••') {
     entries.smtp_pass = String(cfg.pass).replace(/\s+/g, '');
+  }
+  if (cfg.brevoKey !== undefined && cfg.brevoKey !== '••••••••') {
+    entries.brevo_api_key = String(cfg.brevoKey).trim();
   }
   for (const [k, v] of Object.entries(entries)) upsert.run(k, v);
   return getSmtpConfig();
@@ -82,50 +92,81 @@ export async function sendMail({ to, subject, template = 'generic', html, text, 
   const fullHtml = html.startsWith('<!DOCTYPE') ? html : wrapEmailLayout(subject, preheader || subject, html);
 
   let status = 'OUTBOX_PREVIEW';
-  let smtpResponse = 'Saved to SQLite Outbox Inspector (add Gmail App Password for strideculture3@gmail.com in /admin or .env to send live emails)';
+  let smtpResponse = 'Saved to SQLite Outbox Inspector (set BREVO_API_KEY in Render Environment Variables for live delivery)';
   let errorText = null;
   let previewUrl = null;
+  let usedHost = cfg.brevoKey ? 'api.brevo.com (HTTPS)' : (cfg.host ? `${cfg.host}:${cfg.port}` : 'unconfigured');
 
-  const isGmail = /gmail\.com/i.test(cfg.host);
-  const canSendLive = Boolean(cfg.host && (!isGmail || cfg.pass) && (!cfg.user || cfg.pass));
-
-  if (canSendLive) {
+  if (cfg.brevoKey) {
+    // 1. Brevo HTTPS API (Port 443 — works 100% on Render Free & localhost!)
     try {
-      const transportOpts = isGmail
-        ? {
-            service: 'gmail',
-            auth: { user: cfg.user, pass: cfg.pass },
-            connectionTimeout: 10000,
-            greetingTimeout: 10000
-          }
-        : {
-            host: cfg.host,
-            port: cfg.port,
-            secure: cfg.secure,
-            connectionTimeout: 10000,
-            greetingTimeout: 10000
-          };
-      if (!isGmail) {
-        if (cfg.user || cfg.pass) transportOpts.auth = { user: cfg.user, pass: cfg.pass };
-        else transportOpts.ignoreTLS = true;
-      }
-      const transporter = nodemailer.createTransport(transportOpts);
-      const info = await transporter.sendMail({
-        from: cfg.from,
-        to,
-        subject,
-        text: text || subject,
-        html: fullHtml
+      const sender = parseFromHeader(cfg.from);
+      const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'content-type': 'application/json',
+          'api-key': cfg.brevoKey
+        },
+        body: JSON.stringify({
+          sender,
+          to: [{ email: to }],
+          subject,
+          htmlContent: fullHtml,
+          textContent: text || subject
+        })
       });
-      status = 'SENT_SMTP';
-      previewUrl = nodemailer.getTestMessageUrl(info) || null;
-      smtpResponse = previewUrl
-        ? `Sent! Live preview: ${previewUrl}`
-        : (info.response || `MessageId: ${info.messageId}`);
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(json.message || `Brevo HTTP ${resp.status}`);
+      status = 'SENT_BREVO';
+      smtpResponse = `Delivered via Brevo HTTPS API (messageId: ${json.messageId || 'ok'})`;
     } catch (err) {
       status = 'SMTP_FAILED_LOGGED';
       errorText = err.message || String(err);
-      smtpResponse = 'SMTP delivery failed; email preserved in Outbox Inspector';
+      smtpResponse = 'Brevo HTTPS delivery failed; email preserved in Outbox Inspector';
+    }
+  } else {
+    const isGmail = /gmail\.com/i.test(cfg.host);
+    const canSendLive = Boolean(cfg.host && (!isGmail || cfg.pass) && (!cfg.user || cfg.pass));
+
+    if (canSendLive) {
+      try {
+        const transportOpts = isGmail
+          ? {
+              service: 'gmail',
+              auth: { user: cfg.user, pass: cfg.pass },
+              connectionTimeout: 10000,
+              greetingTimeout: 10000
+            }
+          : {
+              host: cfg.host,
+              port: cfg.port,
+              secure: cfg.secure,
+              connectionTimeout: 10000,
+              greetingTimeout: 10000
+            };
+        if (!isGmail) {
+          if (cfg.user || cfg.pass) transportOpts.auth = { user: cfg.user, pass: cfg.pass };
+          else transportOpts.ignoreTLS = true;
+        }
+        const transporter = nodemailer.createTransport(transportOpts);
+        const info = await transporter.sendMail({
+          from: cfg.from,
+          to,
+          subject,
+          text: text || subject,
+          html: fullHtml
+        });
+        status = 'SENT_SMTP';
+        previewUrl = nodemailer.getTestMessageUrl(info) || null;
+        smtpResponse = previewUrl
+          ? `Sent! Live preview: ${previewUrl}`
+          : (info.response || `MessageId: ${info.messageId}`);
+      } catch (err) {
+        status = 'SMTP_FAILED_LOGGED';
+        errorText = err.message || String(err);
+        smtpResponse = 'SMTP delivery failed; email preserved in Outbox Inspector';
+      }
     }
   }
 
@@ -137,7 +178,7 @@ export async function sendMail({ to, subject, template = 'generic', html, text, 
     subject,
     template,
     status,
-    cfg.host ? `${cfg.host}:${cfg.port}` : 'unconfigured (Outbox ready)',
+    usedHost,
     smtpResponse,
     errorText,
     fullHtml
@@ -146,7 +187,7 @@ export async function sendMail({ to, subject, template = 'generic', html, text, 
   return {
     id: Number(res.lastInsertRowid),
     status,
-    smtp_host: cfg.host ? `${cfg.host}:${cfg.port}` : 'unconfigured',
+    smtp_host: usedHost,
     smtp_response: smtpResponse,
     preview_url: previewUrl,
     error: errorText

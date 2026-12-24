@@ -471,14 +471,15 @@ export async function renderAdmin(app) {
             <h3 style="margin:0 0 6px;font-family:var(--font-display);">Sender Email &amp; SMTP Relay</h3>
             <p class="small muted" style="margin:0 0 14px;">Pre-configured for <strong>strideculture3@gmail.com</strong> (Gmail SMTP <code>smtp.gmail.com:465</code>). Paste your <strong>16-character Google App Password</strong> below and save to send real emails instantly!</p>
             <div class="dev-otp-banner" style="font-size:0.8rem;">
-              <strong>Get Gmail App Password (1 min):</strong><br/>
-              1. Sign into <strong>strideculture3@gmail.com</strong> → Google Account → <strong>Security</strong><br/>
-              2. Turn ON <strong>2-Step Verification</strong><br/>
-              3. Search <strong>App passwords</strong> → create one named <code>STRIDE</code> → paste the 16 chars in <strong>SMTP Password</strong> below.
+              <strong>Recommended for Render Free (Port 443 — Never Blocked!):</strong><br/>
+              1. Free signup at <strong>brevo.com</strong> (300 emails/day free, no domain needed)<br/>
+              2. Verify <strong>strideculture3@gmail.com</strong> under <em>Senders</em><br/>
+              3. Copy API Key (<code>xkeysib-...</code>) &amp; paste in <strong>Brevo API Key</strong> below (or <code>BREVO_API_KEY</code> on Render).
             </div>
             <form id="smtpForm" style="display:grid;gap:10px;">
               <div class="field"><label>Sender Identity ("From" Email)</label><input class="input" name="from" value="${esc(smtp.from)}" placeholder="STRIDE Culture <strideculture3@gmail.com>" /></div>
-              <div class="field"><label>SMTP Host</label><input class="input" name="host" value="${esc(smtp.host)}" placeholder="smtp.gmail.com" /></div>
+              <div class="field"><label>Brevo HTTPS API Key (Works on Render Free!)</label><input class="input" type="password" name="brevoKey" value="${esc(smtp.brevoKey || '')}" placeholder="xkeysib-..." /></div>
+              <div class="field"><label>SMTP Host (Fallback when no Brevo key)</label><input class="input" name="host" value="${esc(smtp.host)}" placeholder="smtp.gmail.com" /></div>
               <div class="form-grid">
                 <div class="field"><label>Port</label><input class="input" type="number" name="port" value="${smtp.port}" /></div>
                 <div class="field"><label>Secure SSL/TLS</label><select class="select" name="secure"><option value="false" ${!smtp.secure?'selected':''}>false (587 STARTTLS)</option><option value="true" ${smtp.secure?'selected':''}>true (465 SSL)</option></select></div>

@@ -1014,7 +1014,7 @@ code {
   background: var(--bg-card);
   border: 1px solid var(--line-strong);
 }
-.status-pill.ok, .status-pill.SHIPPED, .status-pill.DELIVERED, .status-pill.SENT_SMTP { background: var(--acid); color: #0A0A0C; border-color: #0A0A0C; }
+.status-pill.ok, .status-pill.SHIPPED, .status-pill.DELIVERED, .status-pill.SENT_SMTP, .status-pill.SENT_BREVO { background: var(--acid); color: #0A0A0C; border-color: #0A0A0C; }
 .status-pill.warn, .status-pill.AUTHENTICATED, .status-pill.OUTBOX_PREVIEW { background: rgba(37,75,255,0.14); color: var(--cobalt); border-color: var(--cobalt); }
 .status-pill.err, .status-pill.SMTP_FAILED_LOGGED, .status-pill.CANCELLED { background: rgba(255,59,31,0.15); color: var(--fire); border-color: var(--fire); }
 

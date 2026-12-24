@@ -606,7 +606,8 @@ async function createAndSendOtp(user, purpose = 'login_2fa') {
   });
 
   const cfgSmtp = getSmtpConfig();
-  const devMode = (!cfgSmtp.host || (/gmail\.com/i.test(cfgSmtp.host) && !cfgSmtp.pass)) && process.env.NODE_ENV !== 'production';
+  const hasLiveMailer = Boolean(cfgSmtp.brevoKey || (cfgSmtp.host && (!/gmail\.com/i.test(cfgSmtp.host) || cfgSmtp.pass)));
+  const devMode = !hasLiveMailer && process.env.NODE_ENV !== 'production';
   return {
     pendingToken,
     mail,
@@ -1081,7 +1082,13 @@ app.get('/api/admin/emails/:id', requireAdmin, (req, res) => {
 
 app.get('/api/admin/smtp', requireAdmin, (req, res) => {
   const cfg = getSmtpConfig();
-  res.json({ ...cfg, pass: cfg.pass ? '••••••••' : '', hasPass: Boolean(cfg.pass) });
+  res.json({
+    ...cfg,
+    pass: cfg.pass ? '••••••••' : '',
+    hasPass: Boolean(cfg.pass),
+    brevoKey: cfg.brevoKey ? '••••••••' : '',
+    hasBrevoKey: Boolean(cfg.brevoKey)
+  });
 });
 
 app.post('/api/admin/smtp', requireAdmin, (req, res) => {
@@ -1111,5 +1118,5 @@ app.listen(PORT, () => {
   console.log(`\n  STRIDE // Multi-Brand Footwear Archive`);
   console.log(`  Local URL : http://localhost:${PORT}`);
   console.log(`  Database  : data/stride.db (SQLite)`);
-  console.log(`  SMTP Mode : ${getSmtpConfig().host || 'Built-in Outbox Inspector (MailBuster-ready in /admin)'}\n`);
+  console.log(`  SMTP Mode : ${getSmtpConfig().brevoKey ? 'Brevo HTTPS API (port 443)' : (getSmtpConfig().host || 'Built-in Outbox Preview')}\n`);
 });
