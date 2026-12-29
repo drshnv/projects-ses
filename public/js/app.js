@@ -88,11 +88,8 @@ async function openCartDrawer() {
   syncBadges();
   document.getElementById('drawerCountLabel').textContent = `${data.itemCount} ITEM${data.itemCount === 1 ? '' : 'S'}`;
   document.getElementById('drawerSubtotal').textContent = money(data.subtotal);
-  const pct = Math.min(100, (data.subtotal / 150) * 100);
-  document.getElementById('drawerShipFill').style.width = `${pct}%`;
-  document.getElementById('drawerShipText').textContent = data.subtotal >= 150
-    ? 'FREE express shipping unlocked! ✦'
-    : `Add ${money(150 - data.subtotal)} more for FREE express shipping`;
+  document.getElementById('drawerShipFill').style.width = '100%';
+  document.getElementById('drawerShipText').textContent = 'FREE standard shipping on all orders ✦';
 
   const body = document.getElementById('drawerItems');
   body.innerHTML = data.items.length ? data.items.map(it => `

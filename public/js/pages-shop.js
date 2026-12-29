@@ -471,7 +471,7 @@ export async function renderProduct(app, slug) {
 
           <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:8px;" class="small muted">
             <div>✓ 5-point UV &amp; material legit check included</div>
-            <div>✓ Free express shipping on orders ${money(150)}+</div>
+            <div>✓ Free standard shipping on all orders</div>
             <div>✓ Instant SMTP / MailBuster order confirmation receipt</div>
             <div><a href="/3d-lab?silhouette=${esc(p.shoe_style)}&upper=${encodeURIComponent(p.primary_hex)}&accent=${encodeURIComponent(p.accent_hex)}" data-link style="color:var(--ink);font-weight:700;text-decoration:underline;">Remix this colorway in 3D Sneaker Lab &rarr;</a></div>
           </div>

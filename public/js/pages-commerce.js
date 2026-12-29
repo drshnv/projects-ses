@@ -214,14 +214,14 @@ export async function renderCart(app) {
   const data = await api(`/api/cart${qs}`);
   state.cartCount = data.itemCount;
   syncBadges();
-  const remaining = Math.max(0, 150 - Math.max(0, data.subtotal - data.discount));
+  const remaining = 0;
 
   app.innerHTML = `
     <div class="container">
       <div class="page-head">
         <div class="section-kicker">// SHOPPING BAG</div>
         <h1>Your Bag (${data.itemCount})</h1>
-        <p>${remaining === 0 && data.itemCount > 0 ? 'FREE express shipping unlocked!' : `Add ${money(remaining)} more for FREE express shipping.`}</p>
+        <p>Standard delivery is <strong>FREE on every order</strong>.</p>
       </div>
 
       ${data.items.length ? `
@@ -356,7 +356,7 @@ export async function renderCheckout(app) {
           <div class="delivery-grid">
             <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:8px;align-items:center;">
               <input type="radio" name="shipping_method" value="standard" checked />
-              <div><strong>Standard (3–5 days)</strong><div class="small muted">${data.subtotal - data.discount >= 150 ? 'FREE' : money(12)}</div></div>
+              <div><strong>Standard (3–5 days)</strong><div class="small muted">FREE</div></div>
             </label>
             <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:8px;align-items:center;">
               <input type="radio" name="shipping_method" value="express" />

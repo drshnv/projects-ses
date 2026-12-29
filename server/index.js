@@ -170,7 +170,7 @@ app.get('/api/bootstrap', (req, res) => {
     user: req.user,
     cartCount: cart.itemCount,
     wishlistIds: [...new Set(wishlistRows.map(w => w.product_id))],
-    notice: noticeRow?.value || 'FREE EXPRESS SHIPPING $150+ · USE CODE STRIDE10 FOR 10% OFF'
+    notice: noticeRow?.value || 'FREE STANDARD SHIPPING ON ALL ORDERS · USE CODE STRIDE10 FOR 10% OFF'
   });
 });
 
@@ -417,7 +417,7 @@ app.get('/api/cart', (req, res) => {
   const promoCode = req.query.promo;
   const promoInfo = promoCode ? calculatePromo(promoCode, cart.subtotal) : { valid: false, discount: 0, promo: null };
   const afterDiscount = Math.max(0, cart.subtotal - promoInfo.discount);
-  const shippingFee = cart.subtotal === 0 || afterDiscount >= 150 ? 0 : 12;
+  const shippingFee = 0;
   const tax = Number((afterDiscount * 0.08).toFixed(2));
   const total = Number((afterDiscount + shippingFee + tax).toFixed(2));
   res.json({
@@ -490,7 +490,7 @@ function computeOrderTotals(req, promo_code, shipping_method = 'standard') {
   const cart = getCartDetails(req.sessionKey, req.user?.id);
   const promoInfo = promo_code ? calculatePromo(promo_code, cart.subtotal) : { valid: false, discount: 0, promo: null };
   const afterDiscount = Math.max(0, cart.subtotal - promoInfo.discount);
-  const shippingFee = shipping_method === 'express' ? 24 : (afterDiscount >= 150 ? 0 : 12);
+  const shippingFee = shipping_method === 'express' ? 24 : 0;
   const tax = Number((afterDiscount * 0.08).toFixed(2));
   const total = Number((afterDiscount + shippingFee + tax).toFixed(2));
   return { cart, promoInfo, shippingFee, tax, total };
