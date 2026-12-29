@@ -428,7 +428,15 @@ export async function renderCheckout(app) {
 
     if (fd.payment_method === 'razorpay' && payCfg.razorpayEnabled) {
       try {
-        if (!window.Razorpay) throw new Error('Razorpay checkout script failed to load. Check your connection.');
+        if (!window.Razorpay) {
+          await new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+            s.onload = resolve;
+            s.onerror = () => reject(new Error('Could not load Razorpay checkout SDK.'));
+            document.head.appendChild(s);
+          });
+        }
         const rzpOrder = await api('/api/payments/razorpay/order', {
           method: 'POST',
           body: { promo_code: state.promoCode, shipping_method: fd.shipping_method, currency: state.currency }
@@ -442,6 +450,16 @@ export async function renderCheckout(app) {
           order_id: rzpOrder.order_id,
           prefill: { name: fd.customer_name, email: fd.email, contact: fd.phone || '' },
           theme: { color: '#0A0A0C' },
+          config: rzpOrder.currency === 'INR' ? {
+            display: {
+              blocks: {
+                upi: { name: 'Pay via UPI', instruments: [{ method: 'upi' }] },
+                other: { name: 'Cards, Netbanking & Wallets', instruments: [{ method: 'card' }, { method: 'netbanking' }, { method: 'wallet' }] }
+              },
+              sequence: ['block.upi', 'block.other'],
+              preferences: { show_default_blocks: true }
+            }
+          } : undefined,
           modal: { ondismiss: () => { resetBtn(); toast('Payment cancelled', 'error'); } },
           handler: async (response) => {
             btn.textContent = 'Verifying payment...';

@@ -1233,5 +1233,7 @@ app.listen(PORT, () => {
   console.log(`\n  STRIDE // Multi-Brand Footwear Archive`);
   console.log(`  Local URL : http://localhost:${PORT}`);
   console.log(`  Database  : data/stride.db (SQLite)`);
-  console.log(`  SMTP Mode : ${getSmtpConfig().brevoKey ? 'Brevo HTTPS API (port 443)' : (getSmtpConfig().host || 'Built-in Outbox Preview')}\n`);
+  const rzp = getRazorpayCreds();
+  console.log(`  SMTP Mode : ${getSmtpConfig().brevoKey ? 'Brevo HTTPS API (port 443)' : (getSmtpConfig().host || 'Built-in Outbox Preview')}`);
+  console.log(`  Razorpay  : ${rzp.enabled ? (rzp.keyId.startsWith('rzp_live_') ? 'LIVE mode' : 'TEST mode') + ' (' + rzp.keyId.slice(0, 12) + '...)' : 'DISABLED (add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET)'}\n`);
 });
