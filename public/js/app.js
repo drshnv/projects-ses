@@ -83,7 +83,13 @@ const cartOverlay = document.getElementById('cartOverlay');
 async function openCartDrawer() {
   cartDrawer.classList.add('open');
   cartOverlay.classList.add('open');
-  const data = await api('/api/cart');
+  let data;
+  try {
+    data = await api('/api/cart');
+  } catch (err) {
+    toast(err.message, 'error');
+    return;
+  }
   state.cartCount = data.itemCount;
   syncBadges();
   document.getElementById('drawerCountLabel').textContent = `${data.itemCount} ITEM${data.itemCount === 1 ? '' : 'S'}`;
@@ -112,12 +118,16 @@ async function openCartDrawer() {
   `).join('') : `<div class="empty-state" style="padding:36px 16px;margin-top:16px;"><h3>Bag is empty</h3><p class="muted small">Hover any sneaker to quick-add your size.</p></div>`;
 
   body.querySelectorAll('.js-dq').forEach(b => b.addEventListener('click', async () => {
-    await api(`/api/cart/${b.dataset.id}`, { method: 'PATCH', body: { quantity: Number(b.dataset.q) } });
-    openCartDrawer();
+    try {
+      await api(`/api/cart/${b.dataset.id}`, { method: 'PATCH', body: { quantity: Number(b.dataset.q) } });
+      openCartDrawer();
+    } catch (err) { toast(err.message, 'error'); }
   }));
   body.querySelectorAll('.js-dr').forEach(b => b.addEventListener('click', async () => {
-    await api(`/api/cart/${b.dataset.id}`, { method: 'DELETE' });
-    openCartDrawer();
+    try {
+      await api(`/api/cart/${b.dataset.id}`, { method: 'DELETE' });
+      openCartDrawer();
+    } catch (err) { toast(err.message, 'error'); }
   }));
 }
 function closeCartDrawer() {
@@ -195,26 +205,31 @@ document.getElementById('footerNewsletterForm').addEventListener('submit', async
 
 // ==================== BOOT ====================
 async function boot() {
-  const data = await api('/api/bootstrap');
-  state.brands = data.brands;
-  state.categories = data.categories;
-  state.collections = data.collections;
-  state.lookbook = data.lookbook;
-  state.sizeTable = data.sizeTable;
-  state.user = data.user;
-  state.cartCount = data.cartCount;
-  state.wishlistIds = new Set(data.wishlistIds);
-  const currSel = document.getElementById('currencySelect');
-  const mobCurrSel = document.getElementById('mobileCurrencySelect');
-  if (currSel) {
-    currSel.value = state.currency;
-    currSel.addEventListener('change', e => setCurrency(e.target.value));
+  try {
+    const data = await api('/api/bootstrap');
+    state.brands = data.brands;
+    state.categories = data.categories;
+    state.collections = data.collections;
+    state.lookbook = data.lookbook;
+    state.sizeTable = data.sizeTable;
+    state.user = data.user;
+    state.cartCount = data.cartCount;
+    state.wishlistIds = new Set(data.wishlistIds);
+    const currSel = document.getElementById('currencySelect');
+    const mobCurrSel = document.getElementById('mobileCurrencySelect');
+    if (currSel) {
+      currSel.value = state.currency;
+      currSel.addEventListener('change', e => setCurrency(e.target.value));
+    }
+    if (mobCurrSel) {
+      mobCurrSel.value = state.currency;
+      mobCurrSel.addEventListener('change', e => setCurrency(e.target.value));
+    }
+    syncBadges();
+    await router();
+  } catch (err) {
+    console.error(err);
+    appEl.innerHTML = `<div class="container" style="padding:80px 0;"><div class="empty-state"><h3>Connection hiccup</h3><p class="muted">${esc(err.message)}</p><button type="button" class="btn btn-acid" style="margin-top:12px;" onclick="location.reload()">Retry</button></div></div>`;
   }
-  if (mobCurrSel) {
-    mobCurrSel.value = state.currency;
-    mobCurrSel.addEventListener('change', e => setCurrency(e.target.value));
-  }
-  syncBadges();
-  await router();
 }
 boot();

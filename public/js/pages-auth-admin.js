@@ -600,8 +600,10 @@ export async function renderAdmin(app) {
 
     // Bind Orders
     app.querySelectorAll('.js-ord-status').forEach(sel => sel.addEventListener('change', async () => {
-      const res = await api(`/api/admin/orders/${sel.dataset.id}`, { method: 'PATCH', body: { status: sel.value } });
-      toast(`Order → ${sel.value} (Mail: ${res.mail.status})`); draw();
+      try {
+        const res = await api(`/api/admin/orders/${sel.dataset.id}`, { method: 'PATCH', body: { status: sel.value } });
+        toast(`Order → ${sel.value} (Mail: ${res.mail.status})`); draw();
+      } catch (err) { toast(err.message, 'error'); }
     }));
 
     // Bind Catalog CRUD (INR ₹ input -> auto-converted to base USD in DB)
@@ -618,15 +620,19 @@ export async function renderAdmin(app) {
     });
     document.getElementById('addProdForm')?.addEventListener('submit', async e => {
       e.preventDefault();
-      const fd = Object.fromEntries(new FormData(e.target));
-      fd.price = Number((Number(fd.price_inr) / inrRate).toFixed(2));
-      delete fd.price_inr;
-      await api('/api/admin/products', { method: 'POST', body: fd });
-      toast('Sneaker added (INR saved) ✓'); draw();
+      try {
+        const fd = Object.fromEntries(new FormData(e.target));
+        fd.price = Number((Number(fd.price_inr) / inrRate).toFixed(2));
+        delete fd.price_inr;
+        await api('/api/admin/products', { method: 'POST', body: fd });
+        toast('Sneaker added (INR saved) ✓'); draw();
+      } catch (err) { toast(err.message, 'error'); }
     });
     app.querySelectorAll('.js-del-prod').forEach(b => b.addEventListener('click', async () => {
-      await api(`/api/admin/products/${b.dataset.id}`, { method: 'DELETE' });
-      toast('Sneaker deleted'); draw();
+      try {
+        await api(`/api/admin/products/${b.dataset.id}`, { method: 'DELETE' });
+        toast('Sneaker deleted'); draw();
+      } catch (err) { toast(err.message, 'error'); }
     }));
     app.querySelectorAll('.js-edit-prod').forEach(b => b.addEventListener('click', () => {
       const p = JSON.parse(b.dataset.p);
@@ -660,17 +666,19 @@ export async function renderAdmin(app) {
       });
       document.getElementById('editProdModalForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const fd = Object.fromEntries(new FormData(e.target));
-        const payload = {
-          name: fd.name,
-          price: Number((Number(fd.price_inr) / inrRate).toFixed(2)),
-          compare_price: fd.compare_inr ? Number((Number(fd.compare_inr) / inrRate).toFixed(2)) : null,
-          badge: fd.badge,
-          add_stock: Number(fd.add_stock) || 0
-        };
-        await api(`/api/admin/products/${p.id}`, { method: 'PATCH', body: payload });
-        document.getElementById('genericModal').hidden = true;
-        toast(`Updated → ₹${Math.round(Number(fd.price_inr)).toLocaleString('en-IN')} ✓`); draw();
+        try {
+          const fd = Object.fromEntries(new FormData(e.target));
+          const payload = {
+            name: fd.name,
+            price: Number((Number(fd.price_inr) / inrRate).toFixed(2)),
+            compare_price: fd.compare_inr ? Number((Number(fd.compare_inr) / inrRate).toFixed(2)) : null,
+            badge: fd.badge,
+            add_stock: Number(fd.add_stock) || 0
+          };
+          await api(`/api/admin/products/${p.id}`, { method: 'PATCH', body: payload });
+          document.getElementById('genericModal').hidden = true;
+          toast(`Updated → ₹${Math.round(Number(fd.price_inr)).toLocaleString('en-IN')} ✓`); draw();
+        } catch (err) { toast(err.message, 'error'); }
       });
     }));
 

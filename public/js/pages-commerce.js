@@ -275,12 +275,16 @@ export async function renderCart(app) {
   `;
 
   app.querySelectorAll('.js-qty').forEach(b => b.addEventListener('click', async () => {
-    await api(`/api/cart/${b.dataset.id}`, { method: 'PATCH', body: { quantity: Number(b.dataset.q) } });
-    renderCart(app);
+    try {
+      await api(`/api/cart/${b.dataset.id}`, { method: 'PATCH', body: { quantity: Number(b.dataset.q) } });
+      renderCart(app);
+    } catch (err) { toast(err.message, 'error'); }
   }));
   app.querySelectorAll('.js-rm').forEach(b => b.addEventListener('click', async () => {
-    await api(`/api/cart/${b.dataset.id}`, { method: 'DELETE' });
-    renderCart(app);
+    try {
+      await api(`/api/cart/${b.dataset.id}`, { method: 'DELETE' });
+      renderCart(app);
+    } catch (err) { toast(err.message, 'error'); }
   }));
   document.getElementById('promoForm')?.addEventListener('submit', async e => {
     e.preventDefault();
@@ -398,19 +402,34 @@ export async function renderCheckout(app) {
           <div style="margin-top:14px;display:grid;gap:6px;" class="small">
             <div style="display:flex;justify-content:space-between;"><span class="muted">Subtotal</span><span>${money(data.subtotal)}</span></div>
             ${data.discount > 0 ? `<div style="display:flex;justify-content:space-between;color:#16a34a;"><span>Promo (${esc(state.promoCode)})</span><span>−${money(data.discount)}</span></div>` : ''}
+            <div style="display:flex;justify-content:space-between;"><span class="muted">Shipping</span><span id="coShipFee">FREE</span></div>
             <div style="display:flex;justify-content:space-between;"><span class="muted">Tax</span><span>${money(data.tax)}</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:1.15rem;font-weight:800;border-top:1px solid var(--line);padding-top:8px;"><span>Total (${esc(state.currency)})</span><span>${money(data.total)}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:1.15rem;font-weight:800;border-top:1px solid var(--line);padding-top:8px;"><span>Total (${esc(state.currency)})</span><span id="coTotalVal">${money(data.total)}</span></div>
           </div>
         </div>
       </div>
     </div>
   `;
 
+  let activeTotalUsd = data.total;
+  const syncShippingTotal = () => {
+    const sel = document.querySelector('#checkoutForm [name="shipping_method"]:checked');
+    const shipUsd = sel?.value === 'express' ? 24 : 0;
+    activeTotalUsd = Number((data.total + shipUsd).toFixed(2));
+    const shipEl = document.getElementById('coShipFee');
+    const totalEl = document.getElementById('coTotalVal');
+    const payBtn = document.getElementById('placeOrderBtn');
+    if (shipEl) shipEl.textContent = shipUsd === 0 ? 'FREE' : money(shipUsd);
+    if (totalEl) totalEl.textContent = money(activeTotalUsd);
+    if (payBtn && !payBtn.disabled) payBtn.textContent = `Pay ${money(activeTotalUsd)} →`;
+  };
+  app.querySelectorAll('#checkoutForm [name="shipping_method"]').forEach(r => r.addEventListener('change', syncShippingTotal));
+
   document.getElementById('checkoutForm').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = document.getElementById('placeOrderBtn');
     const fd = Object.fromEntries(new FormData(e.target));
-    const resetBtn = () => { btn.disabled = false; btn.textContent = `Pay ${money(data.total)} →`; };
+    const resetBtn = () => { btn.disabled = false; btn.textContent = `Pay ${money(activeTotalUsd)} →`; };
     const commonPayload = {
       customer_name: fd.customer_name,
       email: fd.email,
@@ -487,7 +506,7 @@ export async function renderCheckout(app) {
     if (fd.payment_method === 'stride_pay') {
       resetBtn();
       openStridePayModal({
-        totalUsd: data.total,
+        totalUsd: activeTotalUsd,
         upiId: payCfg.upiId || 'strideculture@upi',
         isLiveUpi: Boolean(payCfg.upiId),
         email: fd.email,

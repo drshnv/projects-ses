@@ -367,7 +367,8 @@ export async function renderShop(app, params = new URLSearchParams()) {
   document.getElementById('fPrice').addEventListener('input', e => {
     filters.maxPrice = e.target.value;
     document.getElementById('fPriceVal').textContent = money(e.target.value);
-    loadProducts();
+    clearTimeout(debounce);
+    debounce = setTimeout(() => loadProducts(), 160);
   });
   document.getElementById('fSale').addEventListener('change', e => { filters.sale = e.target.checked ? '1' : ''; loadProducts(); });
   document.getElementById('fDrop').addEventListener('change', e => { filters.drop = e.target.checked ? '1' : ''; loadProducts(); });
@@ -681,7 +682,10 @@ export async function renderDrops(app) {
   const tickAll = () => {
     app.querySelectorAll('.js-cd').forEach(el => {
       const t = formatCountdown(el.dataset.target);
-      ['d','h','m','s'].forEach(k => { el.querySelector(`[data-k="${k}"]`).textContent = t[k]; });
+      ['d','h','m','s'].forEach(k => {
+        const node = el.querySelector(`[data-k="${k}"]`);
+        if (node) node.textContent = t[k];
+      });
     });
   };
   tickAll();

@@ -17,10 +17,20 @@ export function getSmtpConfig() {
   };
 }
 
+function escHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function parseFromHeader(fromStr) {
-  const m = String(fromStr || '').match(/^(.*?)<([^>]+)>$/);
-  if (m) return { name: m[1].trim().replace(/^"|"$/g, '') || 'STRIDE Culture', email: m[2].trim() };
-  return { name: 'STRIDE Culture', email: String(fromStr || 'strideculture3@gmail.com').trim() };
+  const clean = String(fromStr || '').trim().replace(/^["']|["']$/g, '').trim();
+  const m = clean.match(/^(.*?)<([^>]+)>$/);
+  if (m) return { name: m[1].trim().replace(/^["']|["']$/g, '') || 'STRIDE Culture', email: m[2].trim() };
+  return { name: 'STRIDE Culture', email: clean || 'strideculture3@gmail.com' };
 }
 
 export function saveSmtpConfig(cfg) {
@@ -197,12 +207,14 @@ export async function sendMail({ to, subject, template = 'generic', html, text, 
 }
 
 export function buildOtpEmail({ name = 'Member', code, purpose = 'signup_verify' }) {
+  const safeName = escHtml(name);
+  const safeCode = escHtml(code);
   const isSignup = purpose === 'signup_verify';
   const badge = isSignup ? 'EMAIL VERIFICATION' : '2-STEP LOGIN CODE';
   const heading = isSignup ? 'Verify your email to activate your vault.' : 'Confirm your STRIDE sign-in.';
   const intro = isSignup
-    ? `Welcome, ${name}. Enter the 6-digit verification code below to confirm your email and unlock drops, saved 3D builds, and order tracking.`
-    : `Hi ${name}, a sign-in attempt was started for your account. Enter the 6-digit security code below to finish logging in.`;
+    ? `Welcome, ${safeName}. Enter the 6-digit verification code below to confirm your email and unlock drops, saved 3D builds, and order tracking.`
+    : `Hi ${safeName}, a sign-in attempt was started for your account. Enter the 6-digit security code below to finish logging in.`;
 
   return `
     <div style="display:inline-block;background:#D8FF2A;color:#0A0A0C;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.1em;margin-bottom:16px;">${badge}</div>
@@ -210,7 +222,7 @@ export function buildOtpEmail({ name = 'Member', code, purpose = 'signup_verify'
     <p style="margin:0 0 22px;color:#B4B4BC;font-size:14px;line-height:1.6;">${intro}</p>
     <div style="background:#15151B;border:1px solid #2B2B36;border-radius:14px;padding:24px;text-align:center;margin:0 0 22px;">
       <div style="font-size:10px;color:#9CA3AF;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:10px;">ONE-TIME VERIFICATION CODE</div>
-      <div style="font-family:'Courier New',monospace;font-size:40px;font-weight:900;letter-spacing:0.32em;color:#D8FF2A;padding-left:0.32em;">${code}</div>
+      <div style="font-family:'Courier New',monospace;font-size:40px;font-weight:900;letter-spacing:0.32em;color:#D8FF2A;padding-left:0.32em;">${safeCode}</div>
       <div style="font-size:12px;color:#8E8E98;margin-top:12px;">Expires in <strong>10 minutes</strong> · Do not share this code</div>
     </div>
     <p style="margin:0;font-size:12px;color:#8E8E98;line-height:1.5;">Didn't request this code? You can safely ignore this email — your account stays locked.</p>
@@ -218,12 +230,13 @@ export function buildOtpEmail({ name = 'Member', code, purpose = 'signup_verify'
 }
 
 export function buildCustomBroadcastEmail({ badge = 'STRIDE DISPATCH', headline, body, ctaLabel, ctaUrl }) {
-  const safeBody = String(body || '').replace(/\n/g, '<br/>');
+  const safeBody = escHtml(body || '').replace(/\n/g, '<br/>');
+  const safeUrl = /^https?:\/\//i.test(String(ctaUrl || '')) ? escHtml(ctaUrl) : '';
   return `
-    <div style="display:inline-block;background:#D8FF2A;color:#0A0A0C;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.1em;margin-bottom:14px;">${badge}</div>
-    <h1 style="margin:0 0 12px;font-size:26px;color:#FFFFFF;line-height:1.18;">${headline}</h1>
+    <div style="display:inline-block;background:#D8FF2A;color:#0A0A0C;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.1em;margin-bottom:14px;">${escHtml(badge)}</div>
+    <h1 style="margin:0 0 12px;font-size:26px;color:#FFFFFF;line-height:1.18;">${escHtml(headline)}</h1>
     <div style="color:#C4C4CC;font-size:15px;line-height:1.65;margin-bottom:22px;">${safeBody}</div>
-    ${ctaLabel && ctaUrl ? `<a href="${ctaUrl}" style="display:inline-block;background:#D8FF2A;color:#0A0A0C;text-decoration:none;font-weight:800;padding:12px 24px;border-radius:999px;font-size:13px;">${ctaLabel} &rarr;</a>` : ''}
+    ${ctaLabel && safeUrl ? `<a href="${safeUrl}" style="display:inline-block;background:#D8FF2A;color:#0A0A0C;text-decoration:none;font-weight:800;padding:12px 24px;border-radius:999px;font-size:13px;">${escHtml(ctaLabel)} &rarr;</a>` : ''}
   `;
 }
 
@@ -231,19 +244,19 @@ export function buildOrderConfirmationEmail(order, items) {
   const rows = items.map(it => `
     <tr>
       <td style="padding:10px 0;border-bottom:1px solid #222;color:#F4F3EF;">
-        <strong>${it.product_name}</strong><br/>
-        <span style="font-size:12px;color:#9CA3AF;">${it.brand_name} · US ${it.size_us} × ${it.quantity}</span>
+        <strong>${escHtml(it.product_name)}</strong><br/>
+        <span style="font-size:12px;color:#9CA3AF;">${escHtml(it.brand_name)} · US ${escHtml(it.size_us)} × ${Number(it.quantity)}</span>
       </td>
       <td style="padding:10px 0;border-bottom:1px solid #222;text-align:right;color:#F4F3EF;font-weight:700;">
-        $${(it.unit_price * it.quantity).toFixed(2)}
+        $${(Number(it.unit_price) * Number(it.quantity)).toFixed(2)}
       </td>
     </tr>
   `).join('');
 
   return `
     <div style="display:inline-block;background:#D8FF2A;color:#0A0A0A;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.1em;margin-bottom:14px;">ORDER CONFIRMED</div>
-    <h1 style="margin:0 0 8px;font-size:26px;color:#FFFFFF;">We locked your pairs, ${order.customer_name}.</h1>
-    <p style="margin:0 0 20px;color:#A1A1AA;font-size:14px;line-height:1.5;">Order <strong style="color:#D8FF2A;">${order.order_number}</strong> is queued for our 5-point authentication bench.</p>
+    <h1 style="margin:0 0 8px;font-size:26px;color:#FFFFFF;">We locked your pairs, ${escHtml(order.customer_name)}.</h1>
+    <p style="margin:0 0 20px;color:#A1A1AA;font-size:14px;line-height:1.5;">Order <strong style="color:#D8FF2A;">${escHtml(order.order_number)}</strong> is queued for our 5-point authentication bench.</p>
     <table style="width:100%;border-collapse:collapse;margin-bottom:16px;">${rows}</table>
     <div style="background:#141416;border:1px solid #232327;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.8;">
       <div style="display:flex;justify-content:space-between;"><span style="color:#9CA3AF;">Subtotal</span><span>$${Number(order.subtotal).toFixed(2)}</span></div>
@@ -270,15 +283,18 @@ export function buildDropAlertEmail(product, sizeUs) {
 }
 
 export function buildCustomDesignEmail(design) {
-  const swatch = (label, hex) => `
+  const swatch = (label, hex) => {
+    const safeHex = /^#[0-9a-fA-F]{3,8}$/.test(String(hex || '')) ? hex : '#888888';
+    return `
     <div style="display:inline-block;margin-right:10px;margin-bottom:10px;background:#1A1A1D;padding:8px 12px;border-radius:10px;border:1px solid #2A2A2E;font-size:12px;">
-      <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${hex};border:1px solid #555;vertical-align:middle;margin-right:6px;"></span>
-      ${label}: <strong>${hex}</strong>
+      <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${safeHex};border:1px solid #555;vertical-align:middle;margin-right:6px;"></span>
+      ${escHtml(label)}: <strong>${escHtml(safeHex)}</strong>
     </div>`;
+  };
   return `
     <div style="display:inline-block;background:#D8FF2A;color:#0A0A0A;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.1em;margin-bottom:14px;">3D LAB SPEC SHEET</div>
-    <h1 style="margin:0 0 8px;font-size:24px;color:#FFFFFF;">${design.name}</h1>
-    <p style="margin:0 0 18px;color:#A1A1AA;font-size:14px;">Silhouette: <strong style="color:#FFF;text-transform:uppercase;">${design.silhouette}</strong> · Material: <strong style="color:#FFF;text-transform:uppercase;">${design.material}</strong> · Finish: <strong style="color:#FFF;text-transform:uppercase;">${design.finish}</strong></p>
+    <h1 style="margin:0 0 8px;font-size:24px;color:#FFFFFF;">${escHtml(design.name)}</h1>
+    <p style="margin:0 0 18px;color:#A1A1AA;font-size:14px;">Silhouette: <strong style="color:#FFF;text-transform:uppercase;">${escHtml(design.silhouette)}</strong> · Material: <strong style="color:#FFF;text-transform:uppercase;">${escHtml(design.material)}</strong> · Finish: <strong style="color:#FFF;text-transform:uppercase;">${escHtml(design.finish)}</strong></p>
     <div>
       ${swatch('Upper', design.upper_hex)}
       ${swatch('Midsole', design.midsole_hex)}

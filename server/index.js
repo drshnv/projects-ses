@@ -120,7 +120,7 @@ function calculatePromo(code, subtotal) {
   const promo = db.prepare('SELECT * FROM promo_codes WHERE UPPER(code) = ? AND active = 1').get(clean);
   if (!promo) return { valid: false, error: 'Invalid or expired promo code.', discount: 0, promo: null };
   if (subtotal < promo.min_subtotal) {
-    return { valid: false, error: `Minimum order $${promo.min_subtotal} required for ${promo.code}.`, discount: 0, promo: null };
+    return { valid: false, error: `Minimum order $${promo.min_subtotal} USD required for ${promo.code}.`, discount: 0, promo: null };
   }
   let discount = promo.discount_type === 'percent' ? (subtotal * promo.value) / 100 : promo.value;
   discount = Math.min(discount, subtotal);
@@ -231,11 +231,11 @@ app.get('/api/products', (req, res) => {
     where.push('(LOWER(p.name) LIKE ? OR LOWER(b.name) LIKE ? OR LOWER(p.colorway) LIKE ? OR LOWER(p.category) LIKE ? OR LOWER(p.description) LIKE ?)');
     params.push(like, like, like, like, like);
   }
-  if (minPrice) {
+  if (minPrice && Number.isFinite(Number(minPrice))) {
     where.push('p.price >= ?');
     params.push(Number(minPrice));
   }
-  if (maxPrice) {
+  if (maxPrice && Number.isFinite(Number(maxPrice))) {
     where.push('p.price <= ?');
     params.push(Number(maxPrice));
   }
@@ -375,12 +375,13 @@ app.post('/api/drops/alert', async (req, res) => {
 // ==================== WISHLIST ====================
 app.get('/api/wishlist', (req, res) => {
   const items = db.prepare(`
-    SELECT p.*, b.name as brand_name, b.slug as brand_slug, w.created_at as saved_at
+    SELECT p.*, b.name as brand_name, b.slug as brand_slug, MAX(w.created_at) as saved_at
     FROM wishlist_items w
     JOIN products p ON p.id = w.product_id
     JOIN brands b ON b.id = p.brand_id
     WHERE w.session_key = ? OR (? IS NOT NULL AND w.user_id = ?)
-    ORDER BY w.created_at DESC
+    GROUP BY p.id
+    ORDER BY saved_at DESC
   `).all(req.sessionKey, req.user?.id || null, req.user?.id || null).map(hydrateProduct);
   res.json({ items, totalValue: Number(items.reduce((s, x) => s + x.price, 0).toFixed(2)) });
 });
@@ -456,10 +457,23 @@ app.post('/api/cart', (req, res) => {
 app.patch('/api/cart/:id', (req, res) => {
   const id = Number(req.params.id);
   const qty = Number(req.body?.quantity);
+  if (!Number.isFinite(id) || !Number.isFinite(qty)) {
+    return res.status(400).json({ error: 'Invalid cart update request.' });
+  }
+  const item = db.prepare(`
+    SELECT c.id, c.product_id, c.size_us, v.stock
+    FROM cart_items c
+    LEFT JOIN product_variants v ON v.product_id = c.product_id AND v.size_us = c.size_us
+    WHERE c.id = ? AND (c.session_key = ? OR (? IS NOT NULL AND c.user_id = ?))
+  `).get(id, req.sessionKey, req.user?.id || null, req.user?.id || null);
+  if (!item) return res.status(404).json({ error: 'Cart item not found.' });
+
   if (qty <= 0) {
-    db.prepare('DELETE FROM cart_items WHERE id = ? AND session_key = ?').run(id, req.sessionKey);
+    db.prepare('DELETE FROM cart_items WHERE id = ?').run(id);
   } else {
-    db.prepare('UPDATE cart_items SET quantity = ? WHERE id = ? AND session_key = ?').run(Math.min(10, qty), id, req.sessionKey);
+    const maxAllowed = Math.max(1, Math.min(10, Number(item.stock ?? 10)));
+    const clamped = Math.min(maxAllowed, Math.floor(qty));
+    db.prepare('UPDATE cart_items SET quantity = ? WHERE id = ?').run(clamped, id);
   }
   res.json({ ok: true, ...getCartDetails(req.sessionKey, req.user?.id) });
 });
@@ -858,10 +872,13 @@ app.post('/api/auth/verify-otp', async (req, res) => {
 
 app.post('/api/auth/resend-otp', async (req, res) => {
   const { pendingToken } = req.body || {};
-  const record = db.prepare('SELECT * FROM otp_codes WHERE pending_token = ?').get(String(pendingToken || ''));
-  if (!record) return res.status(400).json({ error: 'Verification session not found. Please log in again.' });
+  const record = db.prepare('SELECT * FROM otp_codes WHERE pending_token = ? AND used = 0').get(String(pendingToken || ''));
+  if (!record) return res.status(400).json({ error: 'Verification session expired. Please sign in again.' });
   const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(record.user_id);
   if (!userRow) return res.status(404).json({ error: 'User not found' });
+  if (record.purpose === 'signup_verify' && userRow.email_verified) {
+    return res.status(400).json({ error: 'Email is already verified. Please sign in.' });
+  }
 
   const otp = await createAndSendOtp(userRow, record.purpose);
   res.json({ ok: true, pendingToken: otp.pendingToken, expiresIn: otp.expiresIn, mail: otp.mail, devCode: otp.devCode });
@@ -891,8 +908,8 @@ app.patch('/api/auth/profile', (req, res) => {
   const { name, phone, address } = req.body || {};
   db.prepare('UPDATE users SET name = ?, phone = ?, address_json = ? WHERE id = ?')
     .run((name || req.user.name).trim(), (phone || '').trim(), JSON.stringify(address || req.user.address || {}), req.user.id);
-  const updated = db.prepare('SELECT id, email, name, role, phone, address_json FROM users WHERE id = ?').get(req.user.id);
-  res.json({ ok: true, user: { ...updated, address: safeJson(updated.address_json, {}) } });
+  const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
+  res.json({ ok: true, user: publicUser(updated) });
 });
 
 // ==================== 3D CUSTOM DESIGNS ====================
@@ -1048,9 +1065,12 @@ app.patch('/api/admin/orders/:id', requireAdmin, async (req, res) => {
 
 app.post('/api/admin/products', requireAdmin, (req, res) => {
   const b = req.body || {};
-  if (!b.name || !b.brand_id || !b.price) {
-    return res.status(400).json({ error: 'Name, brand, and price are required.' });
+  const priceNum = Number(b.price);
+  if (!b.name?.trim() || !b.brand_id || !Number.isFinite(priceNum) || priceNum <= 0) {
+    return res.status(400).json({ error: 'Valid name, brand, and positive price are required.' });
   }
+  const brandExists = db.prepare('SELECT id FROM brands WHERE id = ?').get(Number(b.brand_id));
+  if (!brandExists) return res.status(400).json({ error: 'Selected brand does not exist.' });
   const slug = (b.slug || b.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Math.floor(100 + Math.random() * 899);
   const sku = b.sku || `STR-${Math.floor(1000 + Math.random() * 8999)}`;
 
@@ -1084,13 +1104,17 @@ app.patch('/api/admin/products/:id', requireAdmin, (req, res) => {
   const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   if (!existing) return res.status(404).json({ error: 'Product not found' });
   const b = req.body || {};
+  const priceVal = b.price !== undefined ? Number(b.price) : existing.price;
+  if (!Number.isFinite(priceVal) || priceVal <= 0) {
+    return res.status(400).json({ error: 'Price must be a positive number.' });
+  }
   db.prepare(`
     UPDATE products SET name = ?, price = ?, compare_price = ?, category = ?, badge = ?, shoe_style = ?
     WHERE id = ?
   `).run(
     (b.name || existing.name).trim(),
-    b.price !== undefined ? Number(b.price) : existing.price,
-    b.compare_price ? Number(b.compare_price) : null,
+    priceVal,
+    b.compare_price && Number(b.compare_price) > 0 ? Number(b.compare_price) : null,
     b.category || existing.category,
     b.badge !== undefined ? b.badge : existing.badge,
     b.shoe_style || existing.shoe_style,
@@ -1214,7 +1238,16 @@ app.get('/api/admin/smtp', requireAdmin, (req, res) => {
 
 app.post('/api/admin/smtp', requireAdmin, (req, res) => {
   const saved = saveSmtpConfig(req.body || {});
-  res.json({ ok: true, smtp: { ...saved, pass: saved.pass ? '••••••••' : '', hasPass: Boolean(saved.pass) } });
+  res.json({
+    ok: true,
+    smtp: {
+      ...saved,
+      pass: saved.pass ? '••••••••' : '',
+      hasPass: Boolean(saved.pass),
+      brevoKey: saved.brevoKey ? '••••••••' : '',
+      hasBrevoKey: Boolean(saved.brevoKey)
+    }
+  });
 });
 
 app.post('/api/admin/smtp/test', requireAdmin, async (req, res) => {
@@ -1227,6 +1260,15 @@ app.post('/api/admin/smtp/test', requireAdmin, async (req, res) => {
     html: `<div style="display:inline-block;background:#D8FF2A;color:#0A0A0A;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;margin-bottom:14px;">SMTP TEST OK</div><h1 style="margin:0 0 8px;">Mail relay is wired up.</h1><p style="color:#A1A1AA;">If you see this in your MailBuster / Mailpit / SMTP inbox (or right inside the Outbox Inspector), STRIDE transactional mailing is ready for checkout orders, drop alerts, and 3D spec sheets.</p><p style="font-size:12px;color:#888;margin-top:16px;">Timestamp: ${new Date().toISOString()}</p>`
   });
   res.json({ ok: true, mail });
+});
+
+// Global JSON error handler (prevents raw HTML stack traces breaking fetch().json())
+app.use((err, req, res, _next) => {
+  console.error('[SERVER ERROR]', err.message || err);
+  if (req.path.startsWith('/api/')) {
+    return res.status(err.status || 500).json({ error: err.status === 400 ? 'Malformed JSON payload.' : 'Internal server error.' });
+  }
+  res.status(500).send('Internal server error.');
 });
 
 // SPA fallback for all client routes (18+ pages!)
