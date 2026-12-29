@@ -290,6 +290,11 @@ function initSchema() {
   if (!cols.includes('email_verified')) db.exec('ALTER TABLE users ADD COLUMN email_verified INTEGER DEFAULT 1');
   if (!cols.includes('two_fa_enabled')) db.exec('ALTER TABLE users ADD COLUMN two_fa_enabled INTEGER DEFAULT 0');
   if (!cols.includes('last_login_at')) db.exec('ALTER TABLE users ADD COLUMN last_login_at TEXT');
+
+  // Safe migration for Razorpay payment references on orders
+  const ordCols = db.prepare('PRAGMA table_info(orders)').all().map(c => c.name);
+  if (!ordCols.includes('payment_ref')) db.exec('ALTER TABLE orders ADD COLUMN payment_ref TEXT');
+  if (!ordCols.includes('currency_code')) db.exec("ALTER TABLE orders ADD COLUMN currency_code TEXT DEFAULT 'USD'");
 }
 
 function seedIfEmpty() {

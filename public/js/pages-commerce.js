@@ -301,28 +301,55 @@ export async function renderCart(app) {
 // ==================== 12. CHECKOUT (/checkout) ====================
 export async function renderCheckout(app) {
   const qs = state.promoCode ? `?promo=${encodeURIComponent(state.promoCode)}` : '';
-  const data = await api(`/api/cart${qs}`);
+  const [data, payCfg] = await Promise.all([
+    api(`/api/cart${qs}`),
+    api('/api/payments/config').catch(() => ({ razorpayEnabled: false, mode: 'test' }))
+  ]);
   if (!data.items.length) {
     app.innerHTML = `<div class="container" style="padding:60px 0;"><div class="empty-state"><h3>Nothing to check out yet.</h3><a href="/shop" data-link class="btn btn-dark" style="margin-top:12px;">Browse Shoes &rarr;</a></div></div>`;
     return;
   }
 
+  const showConfirmation = (res) => {
+    state.cartCount = 0;
+    state.promoCode = '';
+    localStorage.removeItem('stride_promo');
+    syncBadges();
+    app.innerHTML = `
+      <div class="container" style="padding:60px 0;">
+        <div class="panel auth-card-solo" style="max-width:680px;text-align:center;padding:42px;">
+          <div class="status-pill ok" style="margin-bottom:14px;">ORDER CONFIRMED</div>
+          <h1 style="font-family:var(--font-display);margin:0 0 8px;">Locked in, ${esc(res.order.customer_name)}.</h1>
+          <p class="muted">Order Number: <strong style="color:var(--ink);font-family:var(--font-mono);">${esc(res.order.order_number)}</strong></p>
+          ${res.order.payment_ref ? `<p class="small">Payment Ref (Razorpay): <code class="mono">${esc(res.order.payment_ref)}</code></p>` : ''}
+          <p class="small">Receipt status: <span class="status-pill ${esc(res.mail.status)}">${esc(res.mail.status)}</span></p>
+          <div style="margin-top:24px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <a href="/orders" data-link class="btn btn-acid">Track Order Live &rarr;</a>
+            <a href="/shop" data-link class="btn btn-outline">Keep Shopping</a>
+          </div>
+        </div>
+      </div>
+    `;
+    toast(`Order ${res.order.order_number} confirmed ✓`);
+  };
+
   app.innerHTML = `
     <div class="container">
       <div class="page-head">
-        <div class="section-kicker">// ENCRYPTED CHECKOUT DEMO</div>
+        <div class="section-kicker">// ENCRYPTED CHECKOUT · ${payCfg.razorpayEnabled ? `RAZORPAY ${payCfg.mode.toUpperCase()}` : 'COD & DEMO'}</div>
         <h1>Checkout</h1>
-        <p>Completing your order writes directly to SQLite, decrements variant stock, and dispatches an HTML receipt via SMTP / MailBuster.</p>
+        <p>Pay securely via ${payCfg.razorpayEnabled ? '<strong>Razorpay (UPI, GPay, PhonePe, Cards, Netbanking)</strong> or ' : ''}Cash on Delivery. Instant HTML receipt sent from <strong>strideculture3@gmail.com</strong>.</p>
       </div>
       <div class="two-col-layout">
         <form id="checkoutForm" class="panel" style="display:grid;gap:18px;">
           <h3 style="margin:0;font-family:var(--font-display);">1. Contact &amp; Shipping</h3>
           <div class="form-grid">
-            <div class="field"><label>Full Name</label><input class="input" name="customer_name" required value="${esc(state.user?.name || '')}" placeholder="Zoe Nakamura" /></div>
+            <div class="field"><label>Full Name</label><input class="input" name="customer_name" required value="${esc(state.user?.name || '')}" placeholder="Your Name" /></div>
             <div class="field"><label>Email (Receipt Sent Here)</label><input class="input" type="email" name="email" required value="${esc(state.user?.email || '')}" placeholder="you@domain.com" /></div>
-            <div class="field full"><label>Street Address</label><input class="input" name="line1" required value="${esc(state.user?.address?.line1 || '')}" placeholder="420 Mercer Street" /></div>
-            <div class="field"><label>City</label><input class="input" name="city" required value="${esc(state.user?.address?.city || '')}" placeholder="New York" /></div>
-            <div class="field"><label>State / Postal Code</label><input class="input" name="zip" required value="${esc(state.user?.address?.zip || '')}" placeholder="NY 10012" /></div>
+            <div class="field"><label>Phone (For UPI / Courier)</label><input class="input" type="tel" name="phone" value="${esc(state.user?.phone || '')}" placeholder="+91 98765 43210" /></div>
+            <div class="field"><label>City</label><input class="input" name="city" required value="${esc(state.user?.address?.city || '')}" placeholder="Mumbai" /></div>
+            <div class="field full"><label>Street Address</label><input class="input" name="line1" required value="${esc(state.user?.address?.line1 || '')}" placeholder="Street, Flat / Building" /></div>
+            <div class="field"><label>State / Postal Code</label><input class="input" name="zip" required value="${esc(state.user?.address?.zip || '')}" placeholder="400001" /></div>
           </div>
 
           <h3 style="margin:8px 0 0;font-family:var(--font-display);">2. Delivery Speed</h3>
@@ -337,14 +364,29 @@ export async function renderCheckout(app) {
             </label>
           </div>
 
-          <h3 style="margin:8px 0 0;font-family:var(--font-display);">3. Payment (Demo Mode)</h3>
-          <select class="select" name="payment_method">
-            <option value="card_demo">Demo Visa •••• 4242</option>
-            <option value="apple_pay_demo">Apple Pay Express (Demo)</option>
-            <option value="cod_demo">Cash on Delivery</option>
-          </select>
+          <h3 style="margin:8px 0 0;font-family:var(--font-display);">3. Payment Method</h3>
+          <div style="display:grid;gap:10px;">
+            ${payCfg.razorpayEnabled ? `
+              <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:10px;align-items:center;border-color:var(--ink);">
+                <input type="radio" name="payment_method" value="razorpay" checked />
+                <div><strong>Razorpay Secure (${esc(payCfg.mode.toUpperCase())})</strong><div class="small muted">UPI · GPay · PhonePe · Paytm · Visa / Mastercard / RuPay · Netbanking</div></div>
+              </label>
+            ` : `
+              <div class="dev-otp-banner" style="margin:0;">
+                <strong>Razorpay Ready:</strong> Add <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> in your server environment to enable live UPI &amp; Card checkout. Use Cash on Delivery or Demo Card meanwhile.
+              </div>
+              <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:10px;align-items:center;">
+                <input type="radio" name="payment_method" value="card_demo" checked />
+                <div><strong>Demo Card •••• 4242</strong><div class="small muted">Instant test checkout (no charge)</div></div>
+              </label>
+            `}
+            <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:10px;align-items:center;">
+              <input type="radio" name="payment_method" value="cod" />
+              <div><strong>Cash on Delivery (COD)</strong><div class="small muted">Pay when your verified pair arrives</div></div>
+            </label>
+          </div>
 
-          <button type="submit" class="btn btn-acid btn-lg btn-block" id="placeOrderBtn">Place Order — ${money(data.total)} &rarr;</button>
+          <button type="submit" class="btn btn-acid btn-lg btn-block" id="placeOrderBtn">Pay ${money(data.total)} &rarr;</button>
         </form>
 
         <div class="panel">
@@ -360,7 +402,7 @@ export async function renderCheckout(app) {
             <div style="display:flex;justify-content:space-between;"><span class="muted">Subtotal</span><span>${money(data.subtotal)}</span></div>
             ${data.discount > 0 ? `<div style="display:flex;justify-content:space-between;color:#16a34a;"><span>Promo (${esc(state.promoCode)})</span><span>−${money(data.discount)}</span></div>` : ''}
             <div style="display:flex;justify-content:space-between;"><span class="muted">Tax</span><span>${money(data.tax)}</span></div>
-            <div style="display:flex;justify-content:space-between;font-size:1.15rem;font-weight:800;border-top:1px solid var(--line);padding-top:8px;"><span>Total</span><span>${money(data.total)}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:1.15rem;font-weight:800;border-top:1px solid var(--line);padding-top:8px;"><span>Total (${esc(state.currency)})</span><span>${money(data.total)}</span></div>
           </div>
         </div>
       </div>
@@ -370,41 +412,71 @@ export async function renderCheckout(app) {
   document.getElementById('checkoutForm').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = document.getElementById('placeOrderBtn');
-    btn.disabled = true; btn.textContent = 'Processing & Mailing...';
     const fd = Object.fromEntries(new FormData(e.target));
+    const resetBtn = () => { btn.disabled = false; btn.textContent = `Pay ${money(data.total)} →`; };
+    const commonPayload = {
+      customer_name: fd.customer_name,
+      email: fd.email,
+      phone: fd.phone || '',
+      shipping_method: fd.shipping_method,
+      promo_code: state.promoCode,
+      currency: state.currency,
+      address: { line1: fd.line1, city: fd.city, zip: fd.zip, country: state.currency === 'INR' ? 'India' : 'USA' }
+    };
+
+    btn.disabled = true; btn.textContent = 'Preparing payment...';
+
+    if (fd.payment_method === 'razorpay' && payCfg.razorpayEnabled) {
+      try {
+        if (!window.Razorpay) throw new Error('Razorpay checkout script failed to load. Check your connection.');
+        const rzpOrder = await api('/api/payments/razorpay/order', {
+          method: 'POST',
+          body: { promo_code: state.promoCode, shipping_method: fd.shipping_method, currency: state.currency }
+        });
+        const rzp = new window.Razorpay({
+          key: rzpOrder.key_id,
+          amount: rzpOrder.amount,
+          currency: rzpOrder.currency,
+          name: 'STRIDE Culture',
+          description: `Footwear Order (${data.itemCount} item${data.itemCount === 1 ? '' : 's'})`,
+          order_id: rzpOrder.order_id,
+          prefill: { name: fd.customer_name, email: fd.email, contact: fd.phone || '' },
+          theme: { color: '#0A0A0C' },
+          modal: { ondismiss: () => { resetBtn(); toast('Payment cancelled', 'error'); } },
+          handler: async (response) => {
+            btn.textContent = 'Verifying payment...';
+            try {
+              const verified = await api('/api/payments/razorpay/verify', {
+                method: 'POST',
+                body: { ...commonPayload, ...response }
+              });
+              showConfirmation(verified);
+            } catch (err) {
+              resetBtn();
+              toast(err.message, 'error');
+            }
+          }
+        });
+        rzp.on('payment.failed', (resp) => {
+          resetBtn();
+          toast(resp.error?.description || 'Payment failed', 'error');
+        });
+        rzp.open();
+      } catch (err) {
+        resetBtn();
+        toast(err.message, 'error');
+      }
+      return;
+    }
+
     try {
       const res = await api('/api/checkout', {
         method: 'POST',
-        body: {
-          customer_name: fd.customer_name,
-          email: fd.email,
-          shipping_method: fd.shipping_method,
-          payment_method: fd.payment_method,
-          promo_code: state.promoCode,
-          address: { line1: fd.line1, city: fd.city, zip: fd.zip, country: 'USA' }
-        }
+        body: { ...commonPayload, payment_method: fd.payment_method }
       });
-      state.cartCount = 0;
-      state.promoCode = '';
-      localStorage.removeItem('stride_promo');
-      syncBadges();
-      app.innerHTML = `
-        <div class="container" style="padding:60px 0;">
-          <div class="panel" style="max-width:680px;margin:0 auto;text-align:center;padding:42px;">
-            <div class="status-pill ok" style="margin-bottom:14px;">ORDER CONFIRMED</div>
-            <h1 style="font-family:var(--font-display);margin:0 0 8px;">Locked in, ${esc(res.order.customer_name)}.</h1>
-            <p class="muted">Order Number: <strong style="color:var(--ink);font-family:var(--font-mono);">${esc(res.order.order_number)}</strong></p>
-            <p class="small">Receipt status: <span class="status-pill ${res.mail.status}">${esc(res.mail.status)}</span> (${esc(res.mail.smtp_host)})</p>
-            <div style="margin-top:24px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-              <a href="/orders" data-link class="btn btn-acid">Track Order Live &rarr;</a>
-              <a href="/shop" data-link class="btn btn-outline">Keep Shopping</a>
-            </div>
-          </div>
-        </div>
-      `;
-      toast(`Order ${res.order.order_number} placed ✓`);
+      showConfirmation(res);
     } catch (err) {
-      btn.disabled = false; btn.textContent = `Place Order — ${money(data.total)} →`;
+      resetBtn();
       toast(err.message, 'error');
     }
   });

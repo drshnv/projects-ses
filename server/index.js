@@ -477,28 +477,35 @@ app.post('/api/cart/promo', (req, res) => {
   res.json({ ok: true, promo: result.promo, discount: result.discount });
 });
 
-// ==================== CHECKOUT & ORDERS ====================
-app.post('/api/checkout', async (req, res) => {
-  const { customer_name, email, phone, address, payment_method = 'card_demo', promo_code, shipping_method = 'standard' } = req.body || {};
-  if (!customer_name?.trim() || !email?.includes('@') || !address?.line1 || !address?.city) {
-    return res.status(400).json({ error: 'Please complete your name, valid email, and shipping address.' });
-  }
+// ==================== PAYMENTS (RAZORPAY) ====================
+const CURRENCY_RATES = { USD: 1, INR: 84.5, EUR: 0.92, GBP: 0.79, JPY: 154 };
 
+function getRazorpayCreds() {
+  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  return { keyId, keySecret, enabled: Boolean(keyId && keySecret) };
+}
+
+function computeOrderTotals(req, promo_code, shipping_method = 'standard') {
   const cart = getCartDetails(req.sessionKey, req.user?.id);
-  if (!cart.items.length) return res.status(400).json({ error: 'Your bag is empty.' });
-
   const promoInfo = promo_code ? calculatePromo(promo_code, cart.subtotal) : { valid: false, discount: 0, promo: null };
   const afterDiscount = Math.max(0, cart.subtotal - promoInfo.discount);
   const shippingFee = shipping_method === 'express' ? 24 : (afterDiscount >= 150 ? 0 : 12);
   const tax = Number((afterDiscount * 0.08).toFixed(2));
   const total = Number((afterDiscount + shippingFee + tax).toFixed(2));
+  return { cart, promoInfo, shippingFee, tax, total };
+}
+
+async function finalizeOrder(req, { customer_name, email, phone, address, payment_method, payment_ref = null, currency_code = 'USD', promo_code, shipping_method = 'standard' }) {
+  const { cart, promoInfo, shippingFee, tax, total } = computeOrderTotals(req, promo_code, shipping_method);
+  if (!cart.items.length) throw new Error('Your bag is empty.');
 
   const orderNumber = `STR-2026-${Math.floor(1000 + Math.random() * 8999)}`;
   const orderRes = db.prepare(`
     INSERT INTO orders (
       order_number, user_id, session_key, email, customer_name, shipping_json,
-      payment_method, promo_code, subtotal, discount, shipping_fee, tax, total, status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')
+      payment_method, payment_ref, currency_code, promo_code, subtotal, discount, shipping_fee, tax, total, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMED')
   `).run(
     orderNumber,
     req.user?.id || null,
@@ -507,6 +514,8 @@ app.post('/api/checkout', async (req, res) => {
     customer_name.trim(),
     JSON.stringify({ ...address, phone: phone || '' }),
     payment_method,
+    payment_ref,
+    currency_code,
     promoInfo.valid ? promoInfo.promo.code : null,
     cart.subtotal,
     promoInfo.discount,
@@ -533,19 +542,125 @@ app.post('/api/checkout', async (req, res) => {
     db.prepare('UPDATE promo_codes SET usage_count = usage_count + 1 WHERE code = ?').run(promoInfo.promo.code);
   }
 
-  // Clear cart
   db.prepare('DELETE FROM cart_items WHERE session_key = ? OR (? IS NOT NULL AND user_id = ?)')
     .run(req.sessionKey, req.user?.id || null, req.user?.id || null);
 
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
   const mailResult = await sendMail({
     to: email.trim(),
-    subject: `Order Confirmed: ${orderNumber} — STRIDE Archive`,
+    subject: `Order Confirmed: ${orderNumber} — STRIDE Culture`,
     template: 'order_confirmation',
     html: buildOrderConfirmationEmail(order, orderItems)
   });
 
-  res.json({ ok: true, order: { ...order, shipping: safeJson(order.shipping_json, {}), items: orderItems }, mail: mailResult });
+  return { order: { ...order, shipping: safeJson(order.shipping_json, {}), items: orderItems }, mail: mailResult };
+}
+
+app.get('/api/payments/config', (req, res) => {
+  const { keyId, enabled } = getRazorpayCreds();
+  res.json({
+    razorpayEnabled: enabled,
+    keyId: enabled ? keyId : null,
+    mode: keyId.startsWith('rzp_live_') ? 'live' : 'test'
+  });
+});
+
+app.post('/api/payments/razorpay/order', async (req, res) => {
+  const { keyId, keySecret, enabled } = getRazorpayCreds();
+  if (!enabled) return res.status(400).json({ error: 'Razorpay keys are not configured yet on the server.' });
+
+  const { promo_code, shipping_method = 'standard', currency = 'INR' } = req.body || {};
+  const { cart, total } = computeOrderTotals(req, promo_code, shipping_method);
+  if (!cart.items.length) return res.status(400).json({ error: 'Your bag is empty.' });
+
+  const code = CURRENCY_RATES[currency] ? currency : 'INR';
+  const converted = total * CURRENCY_RATES[code];
+  // Razorpay expects amount in smallest currency unit (paise/cents; JPY is zero-decimal but Razorpay min unit is ×100 or integer)
+  const amountSubunit = code === 'JPY' ? Math.round(converted) : Math.round(converted * 100);
+
+  try {
+    const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${auth}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        amount: Math.max(100, amountSubunit),
+        currency: code,
+        receipt: `STR-${Date.now()}`
+      })
+    });
+    const data = await rzpRes.json().catch(() => ({}));
+    if (!rzpRes.ok) {
+      console.error('[RAZORPAY ORDER ERROR]', data);
+      return res.status(502).json({ error: data.error?.description || 'Failed to create Razorpay order.' });
+    }
+    res.json({ ok: true, key_id: keyId, order_id: data.id, amount: data.amount, currency: data.currency });
+  } catch (err) {
+    console.error('[RAZORPAY ERROR]', err);
+    res.status(502).json({ error: err.message || 'Razorpay connection failed.' });
+  }
+});
+
+app.post('/api/payments/razorpay/verify', async (req, res) => {
+  const { keySecret, enabled } = getRazorpayCreds();
+  if (!enabled) return res.status(400).json({ error: 'Razorpay is not configured.' });
+
+  const {
+    razorpay_order_id, razorpay_payment_id, razorpay_signature,
+    customer_name, email, phone, address, promo_code, shipping_method = 'standard', currency = 'INR'
+  } = req.body || {};
+
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    return res.status(400).json({ error: 'Incomplete Razorpay payment verification payload.' });
+  }
+  if (!customer_name?.trim() || !email?.includes('@') || !address?.line1 || !address?.city) {
+    return res.status(400).json({ error: 'Shipping details missing.' });
+  }
+
+  // Constant-time HMAC-SHA256 verification
+  const expected = crypto.createHmac('sha256', keySecret)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest('hex');
+  const sigBuf = Buffer.from(String(razorpay_signature));
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    console.error('[RAZORPAY SIGNATURE MISMATCH]', { razorpay_order_id, razorpay_payment_id });
+    return res.status(400).json({ error: 'Payment signature verification failed.' });
+  }
+
+  try {
+    const result = await finalizeOrder(req, {
+      customer_name, email, phone, address,
+      payment_method: 'razorpay',
+      payment_ref: razorpay_payment_id,
+      currency_code: CURRENCY_RATES[currency] ? currency : 'INR',
+      promo_code, shipping_method
+    });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ==================== CHECKOUT & ORDERS ====================
+app.post('/api/checkout', async (req, res) => {
+  const { customer_name, email, phone, address, payment_method = 'cod', promo_code, shipping_method = 'standard', currency = 'USD' } = req.body || {};
+  if (!customer_name?.trim() || !email?.includes('@') || !address?.line1 || !address?.city) {
+    return res.status(400).json({ error: 'Please complete your name, valid email, and shipping address.' });
+  }
+  try {
+    const result = await finalizeOrder(req, {
+      customer_name, email, phone, address, payment_method,
+      currency_code: CURRENCY_RATES[currency] ? currency : 'USD',
+      promo_code, shipping_method
+    });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 app.get('/api/orders', (req, res) => {
