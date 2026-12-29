@@ -94,7 +94,11 @@ function renderOtpStep(container, { pendingToken, email, purpose, devCode, mail 
         document.getElementById('otpDevWrap').innerHTML = `<div class="dev-otp-banner"><strong>Fresh code sent!</strong> Local dev code: <strong class="mono">${esc(currentDev)}</strong> <button type="button" class="btn btn-dark btn-sm" id="autoFillOtpBtn" style="margin-left:8px;">Auto-fill</button></div>`;
         bindAutoFill();
       }
-      toast(`New verification code sent (${res.mail.status})`);
+      if (res.mail.status === 'SMTP_FAILED_LOGGED') {
+        toast('Could not deliver email right now. Check server mail settings/logs.', 'error');
+      } else {
+        toast(`New verification code sent (${res.mail.status})`);
+      }
     } catch (err) { toast(err.message, 'error'); }
   });
 

@@ -124,6 +124,7 @@ export async function sendMail({ to, subject, template = 'generic', html, text, 
       status = 'SMTP_FAILED_LOGGED';
       errorText = err.message || String(err);
       smtpResponse = 'Brevo HTTPS delivery failed; email preserved in Outbox Inspector';
+      console.error('[MAILER ERROR - BREVO]', { to, subject, error: errorText });
     }
   } else {
     const isGmail = /gmail\.com/i.test(cfg.host);
@@ -166,6 +167,7 @@ export async function sendMail({ to, subject, template = 'generic', html, text, 
         status = 'SMTP_FAILED_LOGGED';
         errorText = err.message || String(err);
         smtpResponse = 'SMTP delivery failed; email preserved in Outbox Inspector';
+        console.error('[MAILER ERROR - SMTP]', { to, subject, host: cfg.host, port: cfg.port, error: errorText });
       }
     }
   }
