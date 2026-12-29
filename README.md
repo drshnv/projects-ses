@@ -1,67 +1,82 @@
-# STRIDE // Multi-Brand Footwear Archive & 3D Drop Lab
+# STRIDE Culture // Multi-Brand Footwear Archive & 3D Lab
 
-A local full-stack Gen-Z sneaker & footwear commercial storefront covering **14 global brands**, **19 routed pages**, an interactive **Three.js 3D Sneaker Lab**, a normalized **SQLite database (18 tables)**, and **SMTP / MailBuster mailing** with a built-in live Outbox HTML Inspector.
+[![Live Demo](https://img.shields.io/badge/LIVE%20DEMO-stride--culture.onrender.com-D8FF2A?style=for-the-badge&labelColor=0A0A0C)](https://stride-culture.onrender.com/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.5%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Three.js](https://img.shields.io/badge/Three.js-3D%20Blueprint%20Lab-000000?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 
-## Quick Start
+**STRIDE Culture** is a full-stack, Gen-Z editorial sneaker and footwear commerce platform featuring **14 global brands**, an interactive **Three.js Blueprint CAD 3D Sneaker Lab**, **multi-currency switching (`USD`, `INR`, `EUR`, `GBP`, `JPY`)**, **email 2-step OTP verification**, **free standard shipping**, and a built-in **UPI / QR, Card, Netbanking, & Razorpay-ready checkout**.
+
+### 🌐 Live Site
+**Visit now:** [https://stride-culture.onrender.com/](https://stride-culture.onrender.com/)
+
+*(Hosted on Render Free — the first visit after inactivity may take ~30–60 seconds to wake up.)*
+
+---
+
+## Key Features
+
+- **14 Iconic Brands** — Nike, Jordan, Adidas, New Balance, ASICS, Salomon, Puma, On Running, Hoka, Vans, Converse, Reebok, Timberland, and Dr. Martens.
+- **Interactive 3D Sneaker Lab (`/3d-lab`)** — Powered locally by **Three.js** in a signature **Blueprint CAD wireframe** style (`high`, `runner`, `low`, `trail`, `boot` silhouettes), 5 customizable color zones, material finishes, camera presets, **exploded-view layer slider**, saveable builds, and email spec sheets.
+- **Global Currency Selector** — Switch the entire storefront instantly between **USD (`$`)**, **INR (`₹`)**, **EUR (`€`)**, **GBP (`£`)**, and **JPY (`¥`)** with preference persisted in `localStorage`.
+- **Responsive Across Devices** — Fluid brutalist-editorial UI engineered for desktop, laptop, tablet, and mobile (`360px+`), with 3D perspective tilt hover cards, touch-friendly quick-add size bars, `Ctrl+K` Command Palette search, Light Studio / Dark Archive mode toggle, and slide-over bag drawer.
+- **Email 2-Step Verification (2FA / OTP)** — Dedicated `/login` and `/signup` pages with hashed 6-digit email OTP verification, countdown timer, paste support, and per-account 2FA toggle inside `/account`. Powered by **Brevo HTTPS Email API** (port `443`, works seamlessly on Render Free) with Gmail/SMTP fallback.
+- **Checkout & Payments** — Multi-method checkout with **Free Standard Delivery (3–5 days)** on every order, promo codes (`STRIDE10`, `DROP20`, `FIRST50`), **STRIDE Pay** modal (**UPI / QR**, **Card**, **Netbanking**), Cash on Delivery, and optional **Razorpay Standard Checkout** (`HMAC-SHA256` verified).
+- **18-Table SQLite Database** — Auto-created and seeded on startup using Node's built-in `node:sqlite` (`DatabaseSync`) with zero native compilation.
+
+---
+
+## Pages Overview
+
+| Category | Routes |
+|---|---|
+| **Discovery** | `/` (Home), `/shop`, `/product/:slug`, `/brands`, `/brands/:slug`, `/drops`, `/collections`, `/lookbook`, `/compare` |
+| **Studio & Shopping** | `/3d-lab`, `/cart`, `/checkout`, `/orders`, `/wishlist` |
+| **Account & Content** | `/login`, `/signup`, `/account`, `/journal`, `/about`, `/contact` |
+
+---
+
+## Run Locally
 
 ```bash
+git clone https://github.com/drshnv/projects-ses.git
+cd projects-ses
 npm install
+cp .env.example .env
 npm start
 ```
 
 Open **http://localhost:3000** in your browser.
 
-To reset and re-seed the SQLite database (`data/stride.db`):
+To reset and re-seed the local SQLite database (`data/stride.db`):
 
 ```bash
 npm run seed
 ```
 
-## Demo Accounts
+---
 
-- **Admin Console & MailBuster Inspector (`/admin`)**: `admin@stride.local` / `admin123`
-- **Customer Account (`/account`)**: `zoe@stride.local` / `stride123`
-- **Sample Order Lookup (`/orders`)**: `STR-2026-8410` + `zoe@stride.local`
+## Environment Variables
 
-## Promo Codes
+Configure these in `.env` (locally) or in **Render → Dashboard → Environment**:
 
-- `STRIDE10` — 10% off your entire order
-- `DROP20` — 20% off orders $200+
-- `FIRST50` — $50 off orders $250+
+| Variable | Description |
+|---|---|
+| `PORT` | Server port (Render sets this automatically; local default `3000`) |
+| `NODE_VERSION` | `24` (Node `22.5+` required for built-in `node:sqlite`) |
+| `SESSION_SECRET` | Random secret string for session/OTP hashing |
+| `BREVO_API_KEY` | Brevo HTTPS API key (`xkeysib-...`) for live emails on Render Free |
+| `SMTP_FROM` | Verified sender identity (e.g. `STRIDE Culture <you@gmail.com>`) |
+| `UPI_ID` | *(Optional)* Personal UPI ID for live scannable `upi://pay` QR codes |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | *(Optional)* Razorpay credentials for live gateway checkout |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | *(Optional)* Fallback SMTP relay for local/VPS hosts |
 
-## All 19 Pages
-
-1. `/` — Home (live 3D hero shoe, colorway swapper, explode toggle, trending tilt cards, countdown banner, brand bento, editorial lookbook)
-2. `/shop` — All Shoes Catalog (SQLite filtering by brand, category, size, price, sale, drop, sort, grid/list)
-3. `/product/:slug` — Product Detail (Studio Photo ↔ Live 3D Spin toggle, US/UK/EU matrix, size guide, verified reviews)
-4. `/brands` — All 14 Brands Directory (Nike, Jordan, Adidas, New Balance, ASICS, Salomon, Puma, On Running, Hoka, Vans, Converse, Reebok, Timberland, Dr. Martens)
-5. `/brands/:slug` — Dynamic Brand Flagship Page
-6. `/drops` — Drops Calendar (live countdown timers + SMTP Drop Alert signup)
-7. `/3d-lab` — Interactive Three.js 3D Sneaker Lab (5 silhouettes, 5 color zones, materials, finishes, exploded view, lighting rigs, save to DB, email spec sheet)
-8. `/collections` — 6 Curated Style Edits (Y2K Chrome, Gorpcore & Trail, Terrace Classics, Basketball Heritage, Minimalist Cream, Triple Black Lab)
-9. `/lookbook` — Editorial AW26 Street Lookbook with shop-the-fit links
-10. `/compare` — Side-by-side Spec Comparison Matrix (up to 4 pairs)
-11. `/cart` — Shopping Bag with live promo code validation & free shipping progress
-12. `/checkout` — Checkout (creates SQLite order, decrements variant stock, sends HTML confirmation email)
-13. `/orders` — Order Tracking & History with 5-step progress stepper
-14. `/wishlist` — Saved Grail Vault persisted in DB
-15. `/account` — Real Auth (scrypt hashed passwords + HTTP-only session cookies), profile editor, saved 3D builds
-16. `/journal` — Culture & Buying Guides loaded from SQLite with full reader modal
-17. `/about` — Archive Manifesto & 5-Point Legit Check
-18. `/contact` — FAQ + Contact form persisted in DB with SMTP ack email
-19. `/admin` — Command Center (KPIs, Order Status Manager, Catalog CRUD, Promo Codes, Contact Inbox, **SMTP / MailBuster Config + Test Ping + Live Email Previewer**)
-
-## SMTP / MailBuster Setup
-
-Configure either in `.env` (see `.env.example`) **or live inside `/admin` → SMTP / MailBuster tab**:
-
-- **MailBuster SMTP**: Set `SMTP_HOST=smtp.mailbuster.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, plus your `SMTP_USER` and `SMTP_PASS`.
-- **Local SMTP Catcher (Mailpit / MailHog)**: Set `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, leave user/pass blank.
-- **Zero-Config Preview Mode**: Leave `SMTP_HOST` blank — every transactional email (orders, drop alerts, welcome, newsletter, 3D spec sheets, contact acks, status updates) is rendered and logged in the SQLite `email_logs` table so you can preview the exact HTML inside `/admin`.
+---
 
 ## Tech Stack
 
-- **Runtime**: Node.js (`v25+`) with built-in `node:sqlite` (`DatabaseSync`)
-- **Backend**: Express 4 + Nodemailer 6 + `crypto.scryptSync` auth
-- **3D Engine**: Three.js (served locally from `/vendor/three` — works 100% offline!)
-- **Frontend**: Vanilla ES Modules, brutalist editorial CSS design system, Light/Dark mode, 3D perspective tilt hover cards, Command Palette (`Ctrl+K`)
+- **Runtime:** Node.js (`v22.5+` / `v24+`) with built-in `node:sqlite`
+- **Backend:** Express 4, Nodemailer 6, `crypto.scryptSync` + HMAC-SHA256
+- **3D Engine:** Three.js (served locally from `/vendor/three`)
+- **Frontend:** Vanilla ES Modules, custom CSS design system (`Syne`, `Space Grotesk`, `JetBrains Mono`)
+- **Hosting & Mail:** Render (`render.yaml`) + Brevo HTTPS API
