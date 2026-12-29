@@ -558,10 +558,12 @@ async function finalizeOrder(req, { customer_name, email, phone, address, paymen
 
 app.get('/api/payments/config', (req, res) => {
   const { keyId, enabled } = getRazorpayCreds();
+  const upiId = (process.env.UPI_ID || '').trim();
   res.json({
     razorpayEnabled: enabled,
     keyId: enabled ? keyId : null,
-    mode: keyId.startsWith('rzp_live_') ? 'live' : 'test'
+    mode: keyId.startsWith('rzp_live_') ? 'live' : 'test',
+    upiId: upiId || null
   });
 });
 
@@ -647,13 +649,17 @@ app.post('/api/payments/razorpay/verify', async (req, res) => {
 
 // ==================== CHECKOUT & ORDERS ====================
 app.post('/api/checkout', async (req, res) => {
-  const { customer_name, email, phone, address, payment_method = 'cod', promo_code, shipping_method = 'standard', currency = 'USD' } = req.body || {};
+  const { customer_name, email, phone, address, payment_method = 'cod', payment_ref = null, promo_code, shipping_method = 'standard', currency = 'USD' } = req.body || {};
   if (!customer_name?.trim() || !email?.includes('@') || !address?.line1 || !address?.city) {
     return res.status(400).json({ error: 'Please complete your name, valid email, and shipping address.' });
   }
   try {
+    const cleanRef = payment_ref
+      ? String(payment_ref).trim().slice(0, 80)
+      : (payment_method === 'cod' ? null : `STR-${payment_method.toUpperCase()}-${Math.floor(100000 + Math.random() * 899999)}`);
     const result = await finalizeOrder(req, {
       customer_name, email, phone, address, payment_method,
+      payment_ref: cleanRef,
       currency_code: CURRENCY_RATES[currency] ? currency : 'USD',
       promo_code, shipping_method
     });

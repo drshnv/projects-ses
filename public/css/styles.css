@@ -1432,6 +1432,92 @@ code {
   .auth-shell, .admin-shell { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* ======================== STRIDE PAY GATEWAY MODAL ======================== */
+.pay-modal {
+  width: min(460px, 95vw);
+  background: var(--bg-elev);
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+}
+.pay-modal-head {
+  background: #0A0A0C;
+  color: #F4F3EF;
+  padding: 20px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pay-brand { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; letter-spacing: 0.06em; }
+.pay-amount { font-family: var(--font-display); font-size: 1.55rem; font-weight: 800; color: var(--acid); }
+.pay-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 12px 16px 0;
+}
+.pay-tab {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pay-tab.active { background: var(--ink); color: var(--acid); border-color: var(--ink); }
+.pay-body { padding: 18px 20px 22px; }
+.qr-frame {
+  display: grid;
+  place-items: center;
+  background: #FFFFFF;
+  border: 2px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 14px;
+  margin: 0 auto 12px;
+  width: 196px;
+  height: 196px;
+}
+.qr-frame img { width: 168px; height: 168px; display: block; }
+.upi-apps { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+.upi-app-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+}
+.bank-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+.bank-btn {
+  padding: 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.bank-btn:hover, .bank-btn.active { background: var(--ink); color: var(--acid); border-color: var(--ink); }
+.pay-processing {
+  text-align: center;
+  padding: 36px 20px;
+}
+.pay-spinner {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  border: 4px solid var(--line);
+  border-top-color: var(--ink);
+  margin: 0 auto 14px;
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
 /* ======================== RESPONSIVE UTILITY CLASSES ======================== */
 .two-col-even { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .two-col-wide-left { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start; }

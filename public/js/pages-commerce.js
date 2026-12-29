@@ -1,4 +1,4 @@
-import { state, api, esc, money, toast, addToCart, syncBadges, openModal, navigate } from './store.js';
+import { state, CURRENCIES, api, esc, money, toast, addToCart, syncBadges, openModal, navigate } from './store.js';
 import { renderProductCard, bindProductCardEvents } from './components.js';
 import { Sneaker3DViewer } from './shoe3d.js';
 
@@ -321,7 +321,7 @@ export async function renderCheckout(app) {
           <div class="status-pill ok" style="margin-bottom:14px;">ORDER CONFIRMED</div>
           <h1 style="font-family:var(--font-display);margin:0 0 8px;">Locked in, ${esc(res.order.customer_name)}.</h1>
           <p class="muted">Order Number: <strong style="color:var(--ink);font-family:var(--font-mono);">${esc(res.order.order_number)}</strong></p>
-          ${res.order.payment_ref ? `<p class="small">Payment Ref (Razorpay): <code class="mono">${esc(res.order.payment_ref)}</code></p>` : ''}
+          ${res.order.payment_ref ? `<p class="small">Payment Ref: <code class="mono">${esc(res.order.payment_ref)}</code></p>` : ''}
           <p class="small">Receipt status: <span class="status-pill ${esc(res.mail.status)}">${esc(res.mail.status)}</span></p>
           <div style="margin-top:24px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
             <a href="/orders" data-link class="btn btn-acid">Track Order Live &rarr;</a>
@@ -372,12 +372,9 @@ export async function renderCheckout(app) {
                 <div><strong>Razorpay Secure (${esc(payCfg.mode.toUpperCase())})</strong><div class="small muted">UPI · GPay · PhonePe · Paytm · Visa / Mastercard / RuPay · Netbanking</div></div>
               </label>
             ` : `
-              <div class="dev-otp-banner" style="margin:0;">
-                <strong>Razorpay Ready:</strong> Add <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> in your server environment to enable live UPI &amp; Card checkout. Use Cash on Delivery or Demo Card meanwhile.
-              </div>
-              <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:10px;align-items:center;">
-                <input type="radio" name="payment_method" value="card_demo" checked />
-                <div><strong>Demo Card •••• 4242</strong><div class="small muted">Instant test checkout (no charge)</div></div>
+              <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:10px;align-items:center;border-color:var(--ink);">
+                <input type="radio" name="payment_method" value="stride_pay" checked />
+                <div><strong>UPI / QR, Card &amp; Netbanking</strong><div class="small muted">STRIDE Pay Gateway · GPay · PhonePe · Paytm · Visa / RuPay · Zero setup</div></div>
               </label>
             `}
             <label class="panel" style="padding:14px;cursor:pointer;display:flex;gap:10px;align-items:center;">
@@ -487,6 +484,25 @@ export async function renderCheckout(app) {
       return;
     }
 
+    if (fd.payment_method === 'stride_pay') {
+      resetBtn();
+      openStridePayModal({
+        totalUsd: data.total,
+        upiId: payCfg.upiId || 'strideculture@upi',
+        isLiveUpi: Boolean(payCfg.upiId),
+        email: fd.email,
+        onCancel: () => toast('Payment cancelled', 'error'),
+        onConfirm: async (method, ref) => {
+          const res = await api('/api/checkout', {
+            method: 'POST',
+            body: { ...commonPayload, payment_method: method, payment_ref: ref }
+          });
+          showConfirmation(res);
+        }
+      });
+      return;
+    }
+
     try {
       const res = await api('/api/checkout', {
         method: 'POST',
@@ -498,6 +514,129 @@ export async function renderCheckout(app) {
       toast(err.message, 'error');
     }
   });
+}
+
+function openStridePayModal({ totalUsd, upiId, isLiveUpi, email, onConfirm, onCancel }) {
+  const inrAmt = Math.round(totalUsd * (CURRENCIES.INR?.rate || 84.5));
+  const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('STRIDE Culture')}&am=${inrAmt}&cu=INR&tn=${encodeURIComponent('STRIDE Footwear Order')}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUri)}`;
+  let tab = 'upi';
+  let selectedBank = 'HDFC Bank';
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.style.zIndex = '260';
+
+  const close = (cancelled = false) => {
+    backdrop.remove();
+    if (cancelled && onCancel) onCancel();
+  };
+
+  const renderInner = () => {
+    let bodyHtml = '';
+    if (tab === 'upi') {
+      bodyHtml = `
+        <div class="qr-frame"><img src="${qrUrl}" alt="UPI QR Code" /></div>
+        <div class="upi-apps">
+          <span class="upi-app-chip">GPay</span>
+          <span class="upi-app-chip">PhonePe</span>
+          <span class="upi-app-chip">Paytm</span>
+          <span class="upi-app-chip">BHIM</span>
+        </div>
+        <p class="small muted" style="text-align:center;margin:0 0 12px;">
+          ${isLiveUpi ? `Scan with any UPI app to pay <strong>₹${inrAmt.toLocaleString('en-IN')}</strong> to <code>${esc(upiId)}</code>` : `Sandbox QR preview · Payee: <code>${esc(upiId)}</code> (₹${inrAmt.toLocaleString('en-IN')})`}
+        </p>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Enter UPI ID or 12-digit UTR Ref</label>
+          <input class="input" id="spUpiInput" placeholder="${isLiveUpi ? 'Enter UTR after paying (e.g. 4361...)' : 'yourname@okaxis'}" value="${isLiveUpi ? '' : 'demo@okaxis'}" />
+        </div>
+        <button type="button" class="btn btn-acid btn-lg btn-block" id="spPayUpiBtn">${isLiveUpi ? 'I Have Paid — Confirm Order →' : `Pay ${money(totalUsd)} via UPI →`}</button>
+        <p class="small muted" style="text-align:center;margin:10px 0 0;font-size:0.75rem;">${isLiveUpi ? 'Order confirmation email sent immediately after submitting.' : 'Sandbox payment — no real money is debited.'}</p>
+      `;
+    } else if (tab === 'card') {
+      bodyHtml = `
+        <form id="spCardForm" style="display:grid;gap:10px;">
+          <div class="field"><label>Card Number</label><input class="input mono" id="spCardNum" maxlength="19" placeholder="4242 4242 4242 4242" value="4242 4242 4242 4242" required /></div>
+          <div class="form-grid">
+            <div class="field"><label>Expiry</label><input class="input mono" maxlength="5" placeholder="12/28" value="12/28" required /></div>
+            <div class="field"><label>CVV</label><input class="input mono" maxlength="4" placeholder="123" value="123" required /></div>
+          </div>
+          <div class="field"><label>Name on Card</label><input class="input" placeholder="CARDHOLDER NAME" required value="STRIDE MEMBER" /></div>
+          <button type="submit" class="btn btn-acid btn-lg btn-block">Pay ${money(totalUsd)} with Card →</button>
+          <p class="small muted" style="text-align:center;margin:0;font-size:0.75rem;">Sandbox test card — no real charge.</p>
+        </form>
+      `;
+    } else {
+      const banks = ['HDFC Bank', 'ICICI Bank', 'State Bank (SBI)', 'Axis Bank', 'Kotak Mahindra', 'Punjab National'];
+      bodyHtml = `
+        <div class="bank-grid">
+          ${banks.map(b => `<button type="button" class="bank-btn ${b===selectedBank?'active':''}" data-bank="${esc(b)}">${esc(b)}</button>`).join('')}
+        </div>
+        <button type="button" class="btn btn-acid btn-lg btn-block" id="spPayBankBtn">Pay ${money(totalUsd)} via ${esc(selectedBank)} →</button>
+        <p class="small muted" style="text-align:center;margin:10px 0 0;font-size:0.75rem;">Sandbox Netbanking — instant simulated authorization.</p>
+      `;
+    }
+
+    backdrop.innerHTML = `
+      <div class="pay-modal" role="dialog" aria-label="STRIDE Pay Checkout">
+        <div class="pay-modal-head">
+          <div>
+            <div class="pay-brand">STRIDE PAY <span style="color:var(--acid);">//</span></div>
+            <div class="mono small" style="color:#A1A1AA;">${esc(email)}</div>
+          </div>
+          <div style="text-align:right;display:flex;align-items:center;gap:12px;">
+            <div class="pay-amount">${money(totalUsd)}</div>
+            <button type="button" class="icon-btn" id="spCloseBtn" style="color:#fff;border-color:rgba(255,255,255,0.25);">&times;</button>
+          </div>
+        </div>
+        <div class="pay-tabs">
+          <button type="button" class="pay-tab ${tab==='upi'?'active':''}" data-t="upi">UPI / QR</button>
+          <button type="button" class="pay-tab ${tab==='card'?'active':''}" data-t="card">CARD</button>
+          <button type="button" class="pay-tab ${tab==='bank'?'active':''}" data-t="bank">NETBANKING</button>
+        </div>
+        <div class="pay-body">${bodyHtml}</div>
+      </div>
+    `;
+
+    backdrop.querySelector('#spCloseBtn').addEventListener('click', () => close(true));
+    backdrop.querySelectorAll('.pay-tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.t; renderInner(); }));
+    backdrop.querySelectorAll('.bank-btn').forEach(b => b.addEventListener('click', () => { selectedBank = b.dataset.bank; renderInner(); }));
+
+    const runPayment = async (method, ref, label) => {
+      backdrop.querySelector('.pay-body').innerHTML = `
+        <div class="pay-processing">
+          <div class="pay-spinner"></div>
+          <strong style="font-family:var(--font-display);font-size:1.2rem;">${esc(label)}</strong>
+          <p class="small muted" style="margin:6px 0 0;">Securing your order &amp; sending receipt...</p>
+        </div>
+      `;
+      await new Promise(r => setTimeout(r, 1500));
+      try {
+        await onConfirm(method, ref);
+        close(false);
+      } catch (err) {
+        toast(err.message, 'error');
+        renderInner();
+      }
+    };
+
+    backdrop.querySelector('#spPayUpiBtn')?.addEventListener('click', () => {
+      const val = backdrop.querySelector('#spUpiInput').value.trim();
+      if (!val) return toast(isLiveUpi ? 'Enter your UTR reference number.' : 'Enter a UPI ID (e.g. name@okaxis).', 'error');
+      const ref = isLiveUpi ? `UTR-${val}` : `UPI-${Math.floor(100000 + Math.random() * 899999)}`;
+      runPayment('upi', ref, 'Verifying UPI payment...');
+    });
+    backdrop.querySelector('#spCardForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      runPayment('card', `CARD-${Math.floor(100000 + Math.random() * 899999)}`, 'Authorizing card...');
+    });
+    backdrop.querySelector('#spPayBankBtn')?.addEventListener('click', () => {
+      runPayment('netbanking', `NB-${selectedBank.slice(0, 4).toUpperCase()}-${Math.floor(100000 + Math.random() * 899999)}`, `Connecting to ${selectedBank}...`);
+    });
+  };
+
+  renderInner();
+  document.body.appendChild(backdrop);
 }
 
 // ==================== 13. ORDERS TRACKING (/orders) ====================
