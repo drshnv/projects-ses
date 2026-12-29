@@ -1,4 +1,4 @@
-import { state, api, esc, money, toast, syncBadges, openModal, navigate } from './store.js';
+import { state, CURRENCIES, api, esc, money, toast, syncBadges, openModal, navigate } from './store.js';
 
 // Shared 2-Step Verification (6-digit Email OTP) Screen
 function renderOtpStep(container, { pendingToken, email, purpose, devCode, mail }, onVerified) {
@@ -392,16 +392,20 @@ export async function renderAdmin(app) {
         </div>
       `;
     } else if (activeTab === 'catalog') {
+      const inrRate = CURRENCIES.INR.rate;
       content = `
         <form class="panel" id="addProdForm" style="margin-bottom:20px;">
-          <h3 style="margin:0 0 12px;font-family:var(--font-display);">+ Add New Shoe</h3>
+          <h3 style="margin:0 0 12px;font-family:var(--font-display);">+ Add New Shoe <span class="mono small muted">(Enter price in INR ₹)</span></h3>
           <div class="form-grid-4">
             <input class="input" name="name" placeholder="Shoe Name" required />
             <select class="select" name="brand_id">${state.brands.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
-            <input class="input" type="number" name="price" placeholder="Price ($)" required />
+            <input class="input" type="number" step="1" name="price_inr" placeholder="Price (₹ INR)" required />
             <select class="select" name="shoe_style"><option value="runner">Runner 3D</option><option value="high">High 3D</option><option value="low">Low 3D</option><option value="trail">Trail 3D</option><option value="boot">Boot 3D</option></select>
           </div>
-          <button class="btn btn-acid btn-sm" type="submit" style="margin-top:12px;">Create Sneaker</button>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn btn-acid btn-sm" type="submit">Create Sneaker</button>
+            <span class="mono small muted" id="addProdUsdHint">Stored rate: ₹${inrRate} = $1 USD (auto-converts to all currencies)</span>
+          </div>
         </form>
         <div class="panel data-table-wrap">
           <table class="data-table">
@@ -412,7 +416,7 @@ export async function renderAdmin(app) {
                   <td class="mono small">${esc(p.sku)}</td>
                   <td><strong>${esc(p.name)}</strong></td>
                   <td>${esc(p.brand_name)}</td>
-                  <td>${money(p.price)}</td>
+                  <td><strong>₹${Math.round(p.price * inrRate).toLocaleString('en-IN')}</strong><br/><span class="mono small muted">$${Number(p.price).toFixed(2)}</span></td>
                   <td>${p.stock_total}</td>
                   <td style="display:flex;gap:6px;">
                     <button type="button" class="btn btn-outline btn-sm js-edit-prod" data-p='${esc(JSON.stringify({id:p.id,name:p.name,price:p.price,compare_price:p.compare_price,badge:p.badge,category:p.category,shoe_style:p.shoe_style}))}'>Edit</button>
@@ -600,11 +604,25 @@ export async function renderAdmin(app) {
       toast(`Order → ${sel.value} (Mail: ${res.mail.status})`); draw();
     }));
 
-    // Bind Catalog CRUD
+    // Bind Catalog CRUD (INR ₹ input -> auto-converted to base USD in DB)
+    const inrRate = CURRENCIES.INR.rate;
+    const addPriceInput = document.querySelector('#addProdForm [name="price_inr"]');
+    const addUsdHint = document.getElementById('addProdUsdHint');
+    addPriceInput?.addEventListener('input', () => {
+      const v = Number(addPriceInput.value);
+      if (addUsdHint) {
+        addUsdHint.textContent = v > 0
+          ? `₹${Math.round(v).toLocaleString('en-IN')} = $${(v / inrRate).toFixed(2)} USD base`
+          : `Stored rate: ₹${inrRate} = $1 USD (auto-converts to all currencies)`;
+      }
+    });
     document.getElementById('addProdForm')?.addEventListener('submit', async e => {
       e.preventDefault();
-      await api('/api/admin/products', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
-      toast('Sneaker added ✓'); draw();
+      const fd = Object.fromEntries(new FormData(e.target));
+      fd.price = Number((Number(fd.price_inr) / inrRate).toFixed(2));
+      delete fd.price_inr;
+      await api('/api/admin/products', { method: 'POST', body: fd });
+      toast('Sneaker added (INR saved) ✓'); draw();
     });
     app.querySelectorAll('.js-del-prod').forEach(b => b.addEventListener('click', async () => {
       await api(`/api/admin/products/${b.dataset.id}`, { method: 'DELETE' });
@@ -612,12 +630,21 @@ export async function renderAdmin(app) {
     }));
     app.querySelectorAll('.js-edit-prod').forEach(b => b.addEventListener('click', () => {
       const p = JSON.parse(b.dataset.p);
+      const priceInr = Math.round(p.price * inrRate);
+      const compareInr = p.compare_price ? Math.round(p.compare_price * inrRate) : '';
       openModal(`Edit: ${p.name}`, `
         <form id="editProdModalForm" style="display:grid;gap:12px;">
           <div class="field"><label>Name</label><input class="input" name="name" value="${esc(p.name)}" required /></div>
           <div class="form-grid">
-            <div class="field"><label>Price ($)</label><input class="input" type="number" name="price" value="${p.price}" required /></div>
-            <div class="field"><label>Compare Price ($)</label><input class="input" type="number" name="compare_price" value="${p.compare_price || ''}" /></div>
+            <div class="field">
+              <label>Price (₹ INR)</label>
+              <input class="input" type="number" step="1" name="price_inr" id="editPriceInr" value="${priceInr}" required />
+              <span class="mono small muted" id="editUsdPreview">= $${Number(p.price).toFixed(2)} USD base</span>
+            </div>
+            <div class="field">
+              <label>Compare / MRP (₹ INR)</label>
+              <input class="input" type="number" step="1" name="compare_inr" value="${compareInr}" placeholder="Optional" />
+            </div>
           </div>
           <div class="form-grid">
             <div class="field"><label>Badge</label><input class="input" name="badge" value="${esc(p.badge || '')}" /></div>
@@ -626,11 +653,24 @@ export async function renderAdmin(app) {
           <button type="submit" class="btn btn-acid">Save Changes</button>
         </form>
       `);
+      document.getElementById('editPriceInr')?.addEventListener('input', e => {
+        const v = Number(e.target.value);
+        const hint = document.getElementById('editUsdPreview');
+        if (hint && v > 0) hint.textContent = `= $${(v / inrRate).toFixed(2)} USD base`;
+      });
       document.getElementById('editProdModalForm').addEventListener('submit', async e => {
         e.preventDefault();
-        await api(`/api/admin/products/${p.id}`, { method: 'PATCH', body: Object.fromEntries(new FormData(e.target)) });
+        const fd = Object.fromEntries(new FormData(e.target));
+        const payload = {
+          name: fd.name,
+          price: Number((Number(fd.price_inr) / inrRate).toFixed(2)),
+          compare_price: fd.compare_inr ? Number((Number(fd.compare_inr) / inrRate).toFixed(2)) : null,
+          badge: fd.badge,
+          add_stock: Number(fd.add_stock) || 0
+        };
+        await api(`/api/admin/products/${p.id}`, { method: 'PATCH', body: payload });
         document.getElementById('genericModal').hidden = true;
-        toast('Product updated ✓'); draw();
+        toast(`Updated → ₹${Math.round(Number(fd.price_inr)).toLocaleString('en-IN')} ✓`); draw();
       });
     }));
 
